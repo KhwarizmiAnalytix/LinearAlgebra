@@ -93,7 +93,7 @@ def argument_parser(bazel: bool = False) -> argparse.ArgumentParser:
             "--output-root", help="Directory for Bazel's output/cache state"
         )
         parser.add_argument(
-            "--cxx-standard", choices=("17", "20", "23"), help="C++ language standard"
+            "--cxx-standard", choices=("20", "23"), help="C++ language standard"
         )
         project = Path(__file__).resolve().parents[2].name
         if project in ("Vectorization",):

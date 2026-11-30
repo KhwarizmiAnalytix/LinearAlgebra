@@ -58,6 +58,23 @@ class BazelLauncherTests(unittest.TestCase):
                 configuration = setup_bazel.LinearAlgebraBazelConfiguration(tokens)
                 self.assertTrue(configuration.enable_blas)
 
+    def test_only_supported_cxx_standards_are_accepted(self):
+        for token, expected in (
+            ("cxx20", "cxx20"),
+            ("c++20", "cxx20"),
+            ("cxx23", "cxx23"),
+        ):
+            with self.subTest(token=token):
+                tokens = setup_bazel.parse_args([f"config.build.{token}"])
+                configuration = setup_bazel.LinearAlgebraBazelConfiguration(tokens)
+                self.assertEqual(configuration.cxx_standard, expected)
+        for token in ("cxx11", "cxx17", "c++17", "cxx26"):
+            with self.subTest(token=token), self.assertRaises(SystemExit) as error:
+                setup_bazel.LinearAlgebraBazelConfiguration(
+                    setup_bazel.parse_args([f"config.build.{token}"])
+                )
+            self.assertEqual(error.exception.code, 1)
+
     def test_cache_and_icecc_use_one_compiler_wrapper(self):
         compiler_dir = self.root / "o'brien tools"
         compiler_dir.mkdir()

@@ -295,8 +295,15 @@ class LinearAlgebraBazelConfiguration:
 
             if arg_lower in ["debug", "release", "relwithdebinfo", "minsizerel"]:
                 self.build_type = arg_lower
-            elif arg_lower in ["cxx20", "cxx23"]:
-                self.cxx_standard = arg_lower
+            elif match := re.fullmatch(r"(?:cxx|c\+\+)(\d+)", arg_lower):
+                if match.group(1) not in ("20", "23"):
+                    print_status(
+                        f"Unsupported C++ standard '{arg}'. Valid options: "
+                        "cxx20, cxx23",
+                        "ERROR",
+                    )
+                    sys.exit(1)
+                self.cxx_standard = f"cxx{match.group(1)}"
             elif arg_lower in _BACKEND_NAMES:
                 self.logging_backend = arg_lower
             elif arg_lower.startswith("backend."):
