@@ -459,6 +459,135 @@ class SetupCliTests(unittest.TestCase):
     def test_unknown_gpu_backend_is_rejected(self):
         self.assert_rejected(["config", "--gpu-backend=opencl"])
 
+    def assert_fails_visibly(self, arguments, message):
+        """Expect a usage error whose reason survives stdout being discarded."""
+        with (
+            patch.object(cli.subprocess, "run") as run,
+            contextlib.redirect_stderr(io.StringIO()) as stderr,
+            self.assertRaises(SystemExit) as error,
+        ):
+            self.dispatch([*arguments, "--compiler=default"])
+        self.assertEqual(error.exception.code, 1)
+        self.assertIn(message, stderr.getvalue())
+        run.assert_not_called()
+
+    def test_backend_tokens_and_dotted_options_select_the_backend(self):
+        for kind, backends in (("cpu", setup.CPU_BACKENDS), ("gpu", ("cuda", "hip"))):
+            for backend in backends:
+                for arguments in (
+                    [f"config.{backend}"],
+                    ["config", backend.upper()],
+                    ["config", f"--{kind}_backend.{backend}"],
+                ):
+                    with self.subTest(arguments=arguments):
+                        setting = f"LINALG_{kind.upper()}_BACKEND"
+                        tokens = setup.parse_args(arguments)
+                        cli.validate_legacy(tokens, Flags, cli.argument_parser())
+                        values, _ = self.flags(*arguments)
+                        self.assertEqual(values[setting], backend)
+                        self.assertIn(
+                            f"{setting}={backend}",
+                            self.configure_definitions(arguments),
+                        )
+
+    def test_backends_default_to_unselected(self):
+        values, _ = self.flags("config.build.test")
+        self.assertEqual(values["LINALG_GPU_BACKEND"], "none")
+        self.assertNotIn("LINALG_CPU_BACKEND", values)
+        values, _ = self.flags("config", "--gpu_backend.none")
+        self.assertEqual(values["LINALG_GPU_BACKEND"], "none")
+
+    def test_bare_none_still_selects_the_cache_backend(self):
+        values, _ = self.flags("config.cuda.none")
+        self.assertEqual(values["LINALG_CACHE_BACKEND"], "none")
+        self.assertEqual(values["LINALG_GPU_BACKEND"], "cuda")
+
+    def test_backend_tokens_select_their_own_build_folder(self):
+        for arguments in (
+            ["config.build.test.avx2.vs26.cuda"],
+            ["CONFIG.build.test.avx2.vs26.cuda"],
+            ["config.vs26", "--cpu_backend.avx2", "--gpu_backend.cuda"],
+            ["config.avx2.vs26.cuda", "--cpu_backend.avx2", "--gpu_backend.cuda"],
+        ):
+            with (
+                self.subTest(arguments=arguments),
+                patch.object(setup.platform, "system", return_value="Windows"),
+            ):
+                configuration = self.configuration(*arguments)
+                values = getattr(configuration, f"_{Configuration.__name__}__value")
+                self.assertEqual(values["build_folder"], "build_vs26_cpu_avx2_gpu_cuda")
+
+    def test_metal_token_requires_macos(self):
+        for arguments in (["config.metal"], ["config", "--gpu_backend.metal"]):
+            with (
+                self.subTest(arguments=arguments),
+                patch.object(setup.platform, "system", return_value="Windows"),
+            ):
+                self.assert_fails_visibly(arguments, "requires macOS")
+            with (
+                self.subTest(arguments=arguments, system="Darwin"),
+                patch.object(setup.platform, "system", return_value="Darwin"),
+            ):
+                self.assertIn(
+                    "LINALG_GPU_BACKEND=metal", self.configure_definitions(arguments)
+                )
+
+    def test_unknown_dotted_backends_are_reported(self):
+        for option, message in (
+            ("--gpu_backend.opencl", "Unknown GPU backend 'opencl'"),
+            ("--gpu_backend.", "Unknown GPU backend ''"),
+            ("--cpu_backend.avx1024", "Unknown CPU backend 'avx1024'"),
+            ("--cpu_backend.none", "Unknown CPU backend 'none'"),
+        ):
+            with self.subTest(option=option):
+                self.assert_fails_visibly(["config", option], message)
+
+    def test_conflicting_backends_are_reported(self):
+        for arguments in (
+            ["config.cuda.hip"],
+            ["config.cuda", "--gpu_backend.none"],
+            ["config.avx2.avx512"],
+            ["config.sse", "--cpu_backend.avx2"],
+        ):
+            with self.subTest(arguments=arguments):
+                self.assert_fails_visibly(arguments, "Conflicting")
+
+    def test_named_backend_options_override_tokens(self):
+        definitions = self.configure_definitions(
+            ["config.cuda.avx2", "--gpu-backend=none", "--cpu-backend=sse"]
+        )
+        effective = dict(definition.split("=", 1) for definition in definitions)
+        self.assertEqual(effective["LINALG_GPU_BACKEND"], "none")
+        self.assertEqual(effective["LINALG_CPU_BACKEND"], "sse")
+
+    def test_supported_cxx_standards_are_selected(self):
+        for token, standard in (
+            ("cxx20", "20"),
+            ("CXX20", "20"),
+            ("c++20", "20"),
+            ("cxx23", "23"),
+            ("c++23", "23"),
+        ):
+            with self.subTest(token=token):
+                values, _ = self.flags("config", token)
+                self.assertEqual(values["LINALG_CXX_STANDARD"], standard)
+
+    def test_cxx_standards_before_cxx20_are_rejected(self):
+        for token in ("cxx11", "cxx14", "cxx17", "c++17", "CXX17", "cxx26"):
+            with self.subTest(token=token):
+                self.assert_fails_visibly(
+                    [f"config.{token}"], "Unsupported C++ standard"
+                )
+
+    def test_bazel_helper_does_not_offer_cxx17(self):
+        parser = cli.argument_parser(bazel=True)
+        self.assertEqual(parser.parse_args(["--cxx-standard=20"]).cxx_standard, "20")
+        with (
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
+            parser.parse_args(["--cxx-standard=17"])
+
     def test_blas_lapacke_token_enables_blas(self):
         for arguments in (
             ["config.build.test.blas_lapacke"],

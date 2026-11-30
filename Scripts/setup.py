@@ -13,6 +13,7 @@ Usage:
     python Scripts/setup.py config.build.test
     python Scripts/setup.py config.build.test.coverage
     python Scripts/setup.py config.build.test.mkl
+    python Scripts/setup.py config.build.test.avx2.cuda
     python Scripts/setup.py config.build.test --gpu_backend.hip
     python Scripts/setup.py config.build.test --gpu_backend.metal
     python Scripts/setup.py config.build.test.gcc.release
@@ -28,7 +29,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import NoReturn, Optional
 
 try:
     import colorama
@@ -53,6 +54,10 @@ from helpers import (
 )
 
 DEBUG_FLAG = False
+
+CPU_BACKENDS = ("no", "sse", "avx", "avx2", "avx512", "neon", "sve")
+GPU_BACKENDS = ("none", "cuda", "hip", "metal")
+CXX_STANDARDS = ("20", "23")
 
 
 class ErrorLogger:
@@ -416,6 +421,16 @@ def print_status(message: str, status: str = "INFO", end: str = "\n") -> None:
     print(f"{color}[{status}]{Style.RESET_ALL} {message}", end=end)
 
 
+def fail(message: str) -> NoReturn:
+    """Report a usage error and exit.
+
+    Writes to stderr because cli_helper discards stdout while it translates
+    dotted tokens, which would otherwise hide the reason for the exit.
+    """
+    print(f"{Fore.RED}[ERROR]{Style.RESET_ALL} {message}", file=sys.stderr)
+    sys.exit(1)
+
+
 def debug_print(message):
     if DEBUG_FLAG:
         print(message)
@@ -489,9 +504,9 @@ class LinearAlgebraFlags:
             "enable BLIS as the explicit BLAS/LAPACK provider "
             "(pair with AOCL libflame or netlib LAPACKE for factorization ops)",
             "GPU backend: --gpu_backend.none|cuda|hip|metal "
-            "(metal requires macOS; default none)",
+            "or a bare cuda|hip|metal token (metal requires macOS; default none)",
             "CPU SIMD backend: --cpu_backend.no|sse|avx|avx2|avx512|neon|sve "
-            "(default: host-detected; no = scalar loops)",
+            "or the bare token (default: host-detected; no = scalar loops)",
             "enable partial pivoting in the scalar (non-MKL) LU fallback paths",
             "re-enable MSVC narrowing-conversion warnings (C4244) "
             "around the scalar fallback",
@@ -573,13 +588,11 @@ class LinearAlgebraFlags:
 
     def __process_arg_list(self, arg_list):
         sanitizer_list = ["address", "undefined", "thread", "memory", "leak"]
-        cxx_std_list = ["cxx20", "cxx23"]
         cache_type_list = ["none", "ccache", "sccache", "buildcache"]
         linker_list = ["default", "mold", "lld", "gold", "lld-link"]
-        cpu_backend_list = ["no", "sse", "avx", "avx2", "avx512", "neon", "sve"]
-        gpu_backend_list = ["none", "cuda", "hip", "metal"]
 
         self.builder_suffix = ""
+        self.__selected_backends = {}
         for arg in arg_list:
             if arg in ("blas", "blas_lapacke"):
                 self.__value["blas"] = self.ON
@@ -634,39 +647,18 @@ class LinearAlgebraFlags:
                 self.__value["cache_type"] = arg
                 self.builder_suffix += f"_{arg}"
                 print_status(f"Setting cache type to {arg}", "INFO")
-            elif arg.startswith("cpu_backend."):
-                cpu_value = arg.split(".", 1)[1].lower()
-                if cpu_value in cpu_backend_list:
-                    self.__value["cpu_backend"] = cpu_value
-                    self.builder_suffix += f"_cpu_{cpu_value}"
-                    print_status(f"Setting CPU backend to {cpu_value}", "INFO")
-                else:
-                    print_status(
-                        f"Unknown CPU backend '{cpu_value}'. "
-                        f"Valid options: {', '.join(cpu_backend_list)}",
-                        "ERROR",
+            elif arg.startswith("cpu_backend.") or arg in CPU_BACKENDS:
+                self.__select_backend("cpu", arg.split(".", 1)[-1], CPU_BACKENDS)
+            elif arg.startswith("gpu_backend.") or arg in GPU_BACKENDS:
+                # A bare "none" was consumed above as the cache backend.
+                self.__select_backend("gpu", arg.split(".", 1)[-1], GPU_BACKENDS)
+            elif match := re.fullmatch(r"(?:cxx|c\+\+)(\d+)", arg.lower()):
+                std_version = match.group(1)
+                if std_version not in CXX_STANDARDS:
+                    fail(
+                        f"Unsupported C++ standard '{arg}'. "
+                        f"Valid options: cxx{', cxx'.join(CXX_STANDARDS)}"
                     )
-                    sys.exit(1)
-            elif arg.startswith("gpu_backend."):
-                gpu_value = arg.split(".", 1)[1].lower()
-                if gpu_value in gpu_backend_list:
-                    self.__value["gpu_backend"] = gpu_value
-                    if gpu_value != "none":
-                        self.builder_suffix += f"_gpu_{gpu_value}"
-                    print_status(f"Setting GPU backend to {gpu_value}", "INFO")
-                else:
-                    print_status(
-                        f"Unknown GPU backend '{gpu_value}'. "
-                        f"Valid options: {', '.join(gpu_backend_list)}",
-                        "ERROR",
-                    )
-                    sys.exit(1)
-            elif any(arg.lower() == item.lower() for item in cxx_std_list):
-                std_version = arg[3:]  # Remove "cxx" prefix
-                self.__value["cxxstd"] = std_version
-                print_status(f"Setting C++ standard to C++{std_version}", "INFO")
-            elif re.match(r"^c\+\+(\d+)$", arg.lower()):
-                std_version = re.match(r"^c\+\+(\d+)$", arg.lower()).group(1)
                 self.__value["cxxstd"] = std_version
                 print_status(f"Setting C++ standard to C++{std_version}", "INFO")
             elif arg in self.__key:
@@ -683,13 +675,25 @@ class LinearAlgebraFlags:
                 if arg not in ("test", "build"):
                     self.builder_suffix += f"_{arg}"
 
+    def __select_backend(self, kind, value, choices):
+        """Select the single CPU or GPU backend, rejecting bad or conflicting values."""
+        label = f"{kind.upper()} backend"
+        if value not in choices:
+            fail(f"Unknown {label} '{value}'. Valid options: {', '.join(choices)}")
+        previous = self.__selected_backends.get(kind)
+        if previous == value:
+            return
+        if previous is not None:
+            fail(f"Conflicting {label}s '{previous}' and '{value}'; select only one.")
+        self.__selected_backends[kind] = value
+        self.__value[f"{kind}_backend"] = value
+        if value != "none":
+            self.builder_suffix += f"_{kind}_{value}"
+        print_status(f"Setting {label} to {value}", "INFO")
+
     def __validate_flags(self):
         if self.__value.get("gpu_backend") == "metal" and platform.system() != "Darwin":
-            print_status(
-                "LINALG_GPU_BACKEND=metal requires macOS (Metal Performance Shaders).",
-                "ERROR",
-            )
-            sys.exit(1)
+            fail("LINALG_GPU_BACKEND=metal requires macOS (Metal Performance Shaders).")
 
         if (
             self.__value.get("sanitizer") == self.ON
@@ -1134,6 +1138,9 @@ def parse_args(args):
                 sys.exit(1)
         elif arg.startswith("--linker."):
             processed_args.append(f"linker.{arg.split('.', 1)[1].lower()}")
+        elif arg.startswith(("--cpu_backend.", "--gpu_backend.")):
+            # Keep the selector whole: the split below would break it apart.
+            processed_args.append(arg[2:].lower())
         elif re.search(r"[/\\]", arg) and re.search(
             r"[Cc]lang|[Gg][Cc][Cc]|[Gg]\+\+", arg
         ):
@@ -1184,6 +1191,7 @@ def main():
         print("     setup.py config.build.test.mkl")
         print("     setup.py config.build.test.blas")
         print("     setup.py config.build.test.blis")
+        print("     setup.py config.build.test.avx2.cuda")
         print("     setup.py config.build.test --gpu_backend.cuda")
         print("     setup.py config.build.test --gpu_backend.hip")
         print(

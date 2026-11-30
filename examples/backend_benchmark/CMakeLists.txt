@@ -21,7 +21,7 @@ target_compile_definitions(
 )
 add_executable(transfer_analysis transfer.cpp)
 foreach(_example IN ITEMS backend_analysis transfer_analysis)
-    target_compile_features(${_example} PRIVATE cxx_std_17)
+    target_compile_features(${_example} PRIVATE cxx_std_20)
     target_link_libraries(${_example} PRIVATE LinearAlgebra::LinearAlgebra)
     set_target_properties(${_example} PROPERTIES FOLDER "Examples")
     if(COMMAND linalg_set_target_output_directories)

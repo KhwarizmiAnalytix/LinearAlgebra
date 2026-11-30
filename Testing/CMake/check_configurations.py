@@ -286,7 +286,7 @@ class ConfigurationChecks(unittest.TestCase):
             f'add_subdirectory("{SOURCE.as_posix()}" linalg)\n'
             f'add_executable(probe "{source.as_posix()}")\n'
             'target_link_libraries(probe PRIVATE Logging::Logging)\n'
-            'target_compile_features(probe PRIVATE cxx_std_17)\n'
+            'target_compile_features(probe PRIVATE cxx_std_20)\n'
             'target_compile_definitions(probe PRIVATE LINALG_HAS_ROCBLAS=1)\n'
             f'target_include_directories(probe PRIVATE "{sdk.as_posix()}" "{SOURCE.as_posix()}")\n'
             'file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/probe-path.txt" '
