@@ -41,7 +41,8 @@ exclude_patterns = [
 init_command = [
     'python3',
     '-m',
-    'lint_tool.adapters.s3_init',
+    'Scripts.lint_adapter',
+    's3_init',
     '--linter=clang-format',
     '--dry-run={{DRYRUN}}',
     '--output-dir=.lintbin',
@@ -50,7 +51,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.clangformat_linter',
+    'Scripts.lint_adapter',
+    'clangformat_linter',
     '--binary=.lintbin/clang-format',
     '--',
     '@{{PATHSFILE}}',
@@ -127,7 +129,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.clangtidy_linter',
+    'Scripts.lint_adapter',
+    'clangtidy_linter',
     '--binary=clang-tidy',
     '--',
     '@{{PATHSFILE}}',
@@ -158,7 +161,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.cmake_linter',
+    'Scripts.lint_adapter',
+    'cmake_linter',
     '--config=.cmakelintrc',
     '--',
     '@{{PATHSFILE}}',
@@ -192,7 +196,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.cmake_format_linter',
+    'Scripts.lint_adapter',
+    'cmake_format_linter',
     '--config=.cmake-format.yaml',
     '--',
     '@{{PATHSFILE}}',
@@ -212,7 +217,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.cmake_minimum_required_linter',
+    'Scripts.lint_adapter',
+    'cmake_minimum_required_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -245,7 +251,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.flake8_linter',
+    'Scripts.lint_adapter',
+    'flake8_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -274,7 +281,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.mypy_linter',
+    'Scripts.lint_adapter',
+    'mypy_linter',
     '--config=mypy.ini',
     '--',
     '@{{PATHSFILE}}',
@@ -304,7 +312,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.mypy_linter',
+    'Scripts.lint_adapter',
+    'mypy_linter',
     '--config=mypy-strict.ini',
     '--code=MYPYSTRICT',
     '--',
@@ -334,7 +343,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.ruff_linter',
+    'Scripts.lint_adapter',
+    'ruff_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -362,7 +372,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.pyfmt_linter',
+    'Scripts.lint_adapter',
+    'pyfmt_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -394,7 +405,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.pyrefly_linter',
+    'Scripts.lint_adapter',
+    'pyrefly_linter',
     '--config=pyrefly.toml',
 ]
 
@@ -420,7 +432,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.import_linter',
+    'Scripts.lint_adapter',
+    'import_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -447,7 +460,9 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.docstring_linter',
+    'Scripts.lint_adapter',
+    'docstring_linter',
+    '--lintrunner',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -477,7 +492,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.newlines_linter',
+    'Scripts.lint_adapter',
+    'newlines_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -502,7 +518,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--pattern=[[:blank:]]$',
     '--linter-name=SPACES',
     '--error-name=trailing spaces',
@@ -531,7 +548,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--pattern=	',
     '--linter-name=TABS',
     '--error-name=tabs in code',
@@ -563,7 +581,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.codespell_linter',
+    'Scripts.lint_adapter',
+    'codespell_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -602,7 +621,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.editorconfig_checker_linter',
+    'Scripts.lint_adapter',
+    'editorconfig_checker_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -620,7 +640,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.pyproject_linter',
+    'Scripts.lint_adapter',
+    'pyproject_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -649,7 +670,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--pattern=#include.*ThirdParty',
     '--linter-name=TPINCLUDE',
     '--error-name=ThirdParty include path',
@@ -690,7 +712,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--match-first-only',
     '--pattern=Copyright|SPDX-License-Identifier',
     '--linter-name=COPYRIGHT',
@@ -717,7 +740,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.gha_linter',
+    'Scripts.lint_adapter',
+    'gha_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -735,7 +759,8 @@ exclude_patterns = [
 init_command = [
     'python3',
     '-m',
-    'lint_tool.adapters.s3_init',
+    'Scripts.lint_adapter',
+    's3_init',
     '--linter=actionlint',
     '--dry-run={{DRYRUN}}',
     '--output-dir=.lintbin',
@@ -744,7 +769,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.actionlint_linter',
+    'Scripts.lint_adapter',
+    'actionlint_linter',
     '--binary=.lintbin/actionlint',
     '--',
     '@{{PATHSFILE}}',
@@ -772,7 +798,8 @@ init_command = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.shellcheck_linter',
+    'Scripts.lint_adapter',
+    'shellcheck_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -790,7 +817,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.exec_linter',
+    'Scripts.lint_adapter',
+    'exec_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -805,7 +833,8 @@ include_patterns = ['.lintrunner.toml']
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.lintrunner_version_linter',
+    'Scripts.lint_adapter',
+    'lintrunner_version_linter',
 ]
 
 [[linter]]
@@ -829,7 +858,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.bazel_linter',
+    'Scripts.lint_adapter',
+    'bazel_linter',
     '--',
     '@{{PATHSFILE}}',
 ]
@@ -855,7 +885,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--pattern=noqa|pylint:.*disable',
     '--linter-name=NOQA',
     '--error-name=suppression directive found',
@@ -879,7 +910,8 @@ exclude_patterns = [
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--pattern=type:.*ignore',
     '--linter-name=TYPEIGNORE',
     '--error-name=type ignore directive',
@@ -894,7 +926,8 @@ include_patterns = ['mypy.ini']
 command = [
     'python3',
     '-m',
-    'lint_tool.adapters.grep_linter',
+    'Scripts.lint_adapter',
+    'grep_linter',
     '--pattern=follow_imports\s*=\s*skip',
     '--linter-name=TYPENOSKIP',
     '--error-name=use of follow_imports = skip',
