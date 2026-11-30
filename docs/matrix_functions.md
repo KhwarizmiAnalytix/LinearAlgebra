@@ -59,9 +59,9 @@ every backend.
 | NATIVE | float, double | Host |
 | BLAS_LAPACKE | float, double | Host; LAPACKE is not required for these two operations |
 | MKL | float, double | Host |
-| CUDA_BLAS | float, double | Device |
-| ROCM_BLAS | float, double | Device |
-| METAL_BLAS | float | Page-aligned shared buffers, following `metal_handle.h` |
+| CUDA | float, double | Device |
+| HIP | float, double | Device |
+| METAL | float | Page-aligned shared buffers, following `metal_handle.h` |
 
 Each operation has its own implementation file: `cpu/logarithm.cpp` and
 `cpu/square_root.cpp`, with matching `_cublas.cu`, `_hip.hip`, and `_metal.mm`

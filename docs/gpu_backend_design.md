@@ -8,9 +8,9 @@ GPU implementations live in `src/matrix_operation/gpu/cublas/` (NVIDIA) and
 subdirectories. CMake selects optional backend sources; Bazel selects CPU
 sources only.
 
-`linalg_backend::CUDA_BLAS` and `linalg_backend::ROCM_BLAS` are the two GPU
-backends. `CUDA_BLAS`'s name covers cuBLAS, cuSOLVER and custom CUDA
-kernels; `ROCM_BLAS`'s name covers hipBLAS, hipSOLVER and the same custom
+`linalg_backend::CUDA` and `linalg_backend::HIP` are the two GPU
+backends. `CUDA`'s name covers cuBLAS, cuSOLVER and custom CUDA
+kernels; `HIP`'s name covers hipBLAS, hipSOLVER and the same custom
 kernels ported to HIP (hipBLAS/hipSOLVER mirror cuBLAS/cuSOLVER's API
 closely enough that every op is a 1:1 port — see `backend_roadmap.md` §4
 and §6). `LINALG_ENABLE_CUBLAS` and `LINALG_ENABLE_ROCBLAS` are mutually
@@ -58,7 +58,7 @@ CUDA-graph-capture compatible.
 “native CUDA” refers to custom `__global__` kernels. Both execute on the
 GPU. A `.cu` suffix indicates CUDA compilation, not which library performs
 the mathematical operation. Operations may combine these approaches. The
-table above applies identically to `ROCM_BLAS`, substituting hipBLAS for
+table above applies identically to `HIP`, substituting hipBLAS for
 cuBLAS, hipSOLVER for cuSOLVER, and a `.hip` suffix for `.cu`.
 
 ## Device result API
@@ -67,9 +67,9 @@ Scalar-returning operations use the *same* signature on every backend —
 GPU specializations are full specializations of the primary
 (`Backend`-templated) struct's `apply`/`workspace_size`, not a
 separately-declared struct with a different interface. There is no
-`rank<T, CUDA_BLAS>` (etc.) type in the header; the GPU implementation
+`rank<T, CUDA>` (etc.) type in the header; the GPU implementation
 files (`src/matrix_operation/gpu/{cublas,hipblas}/*`) just define
-`template <> linalg_long rank<float, linalg_backend::CUDA_BLAS>::apply(...)`
+`template <> linalg_long rank<float, linalg_backend::CUDA>::apply(...)`
 directly against `rank<T, Backend>`.
 
 - `rank::apply(A, rows, columns, lda, tol, workspace, bytes, stream) -> linalg_long`
@@ -116,7 +116,7 @@ device-resident:
 
 ```cpp
 using backend = linalg::linalg_backend;
-const double norm_value = linalg::norm<double, backend::CUDA_BLAS>::apply(
+const double norm_value = linalg::norm<double, backend::CUDA>::apply(
     dA, rows, cols, cols, linalg::norm_type::FROBENIUS, nullptr, 0, stream);
 // Re-upload to feed it into the next device-resident step, if needed.
 cudaMemcpyAsync(dnorm, &norm_value, sizeof(double), cudaMemcpyHostToDevice, stream);
@@ -159,7 +159,7 @@ to compile and register `LinearAlgebraCudaTests`. Run them with
 `LinearAlgebraCxxTests --gtest_filter=MathGpu.*` directly. Enable
 `LINALG_ENABLE_ROCBLAS=ON` instead (the two are mutually exclusive) to
 compile and register the same `MathGpu.*` suite as `LinearAlgebraRocmTests`
-against `ROCM_BLAS`; run it with `ctest --test-dir <build> -C Release -L
+against `HIP`; run it with `ctest --test-dir <build> -C Release -L
 ROCM --output-on-failure`. `TestGpuMatrixOperations.cxx` is written against
 CUDA's runtime API names and aliases them to HIP's under
 `LINALG_HAS_ROCBLAS` (HIP mirrors CUDA's runtime API 1:1 for everything

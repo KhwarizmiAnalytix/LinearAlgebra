@@ -145,7 +145,7 @@ size_t sym_eigen_ws_size<double>(linalg_int n)
 }  // namespace
 
 template <>
-bool symmetric_eigen_backend<float, linalg_backend::ROCM_BLAS>::apply(float* eigenvectors,
+bool symmetric_eigen_backend<float, linalg_backend::HIP>::apply(float* eigenvectors,
     linalg_int                                                                n,
     linalg_int                                                                lda,
     float*                                                                    eigenvalues,
@@ -154,7 +154,7 @@ bool symmetric_eigen_backend<float, linalg_backend::ROCM_BLAS>::apply(float* eig
     size_t                                                                    workspace_size,
     void*                                                                     stream)
 {
-    LINALG_SCOPE("symmetric_eigen/rocm_blas<float>");
+    LINALG_SCOPE("symmetric_eigen/hip<float>");
     return sym_eigen_impl(hipsolverDnSsyevd_bufferSize,
         hipsolverDnSsyevd,
         eigenvectors,
@@ -168,7 +168,7 @@ bool symmetric_eigen_backend<float, linalg_backend::ROCM_BLAS>::apply(float* eig
 }
 
 template <>
-bool symmetric_eigen_backend<double, linalg_backend::ROCM_BLAS>::apply(double* eigenvectors,
+bool symmetric_eigen_backend<double, linalg_backend::HIP>::apply(double* eigenvectors,
     linalg_int                                                                 n,
     linalg_int                                                                 lda,
     double*                                                                    eigenvalues,
@@ -177,7 +177,7 @@ bool symmetric_eigen_backend<double, linalg_backend::ROCM_BLAS>::apply(double* e
     size_t                                                                     workspace_size,
     void*                                                                      stream)
 {
-    LINALG_SCOPE("symmetric_eigen/rocm_blas<double>");
+    LINALG_SCOPE("symmetric_eigen/hip<double>");
     return sym_eigen_impl(hipsolverDnDsyevd_bufferSize,
         hipsolverDnDsyevd,
         eigenvectors,
@@ -191,13 +191,13 @@ bool symmetric_eigen_backend<double, linalg_backend::ROCM_BLAS>::apply(double* e
 }
 
 template <>
-size_t symmetric_eigen_backend<float, linalg_backend::ROCM_BLAS>::workspace_size(linalg_int n)
+size_t symmetric_eigen_backend<float, linalg_backend::HIP>::workspace_size(linalg_int n)
 {
     return sym_eigen_ws_size<float>(n);
 }
 
 template <>
-size_t symmetric_eigen_backend<double, linalg_backend::ROCM_BLAS>::workspace_size(linalg_int n)
+size_t symmetric_eigen_backend<double, linalg_backend::HIP>::workspace_size(linalg_int n)
 {
     return sym_eigen_ws_size<double>(n);
 }

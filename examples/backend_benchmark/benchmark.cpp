@@ -53,9 +53,9 @@ using cudaStream_t = hipStream_t;
 
 using backend        = linalg::linalg_backend;
 #if LINALG_HAS_CUBLAS
-constexpr auto GPU_BACKEND = backend::CUDA_BLAS;
+constexpr auto GPU_BACKEND = backend::CUDA;
 #else
-constexpr auto GPU_BACKEND = backend::ROCM_BLAS;
+constexpr auto GPU_BACKEND = backend::HIP;
 #endif
 using clock_type     = std::chrono::steady_clock;
 bool rerun_mode      = false;

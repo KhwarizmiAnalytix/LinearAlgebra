@@ -16,8 +16,8 @@ using std::isfinite;
 // computes this library's complex Schur form directly (LAPACK's *gees
 // returns the real quasi-triangular form with 2x2 blocks for conjugate
 // pairs, not the fully triangular complex form this kernel promises), so
-// this backend reuses the same portable algorithm as NATIVE/CUDA_BLAS/
-// ROCM_BLAS/METAL_BLAS — see docs/matrix_functions.md and
+// this backend reuses the same portable algorithm as NATIVE/CUDA/
+// HIP/METAL — see docs/matrix_functions.md and
 // docs/backend_roadmap.md.
 namespace linalg
 {

@@ -430,7 +430,7 @@ void profile_gpu_ops(linalg_int n)
 {
     PROFILER_SCOPE("gpu_cublas");
 
-    constexpr linalg::linalg_backend CB = linalg::linalg_backend::CUDA_BLAS;
+    constexpr linalg::linalg_backend CB = linalg::linalg_backend::CUDA;
     struct output_buffers
     {
         double*      scalar = cuda_alloc<double>(1);

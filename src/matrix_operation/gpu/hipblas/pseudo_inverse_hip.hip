@@ -139,7 +139,7 @@ void pseudo_inverse_impl(linalg_long rows,
     if (detail::checked_narrow<int>(lda) != c || detail::checked_narrow<int>(ldai) != r)
     {
         LINALG_THROW(
-            "pseudo_inverse<rocm_blas> requires tightly packed lda/ldai "
+            "pseudo_inverse<hip> requires tightly packed lda/ldai "
             "(lda == columns, ldai == rows)");
     }
 
@@ -172,7 +172,7 @@ void pseudo_inverse_impl(linalg_long rows,
 }  // namespace
 
 template <>
-void pseudo_inverse<float, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
+void pseudo_inverse<float, linalg_backend::HIP>::apply(linalg_long rows,
     linalg_long   columns,
     const float*  A,
     linalg_long   lda,
@@ -183,7 +183,7 @@ void pseudo_inverse<float, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
     size_t        workspace_size,
     void*         stream)
 {
-    LINALG_SCOPE("pseudo_inverse/rocm_blas<float>");
+    LINALG_SCOPE("pseudo_inverse/hip<float>");
     pseudo_inverse_impl(rows,
         columns,
         A,
@@ -197,7 +197,7 @@ void pseudo_inverse<float, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
 }
 
 template <>
-void pseudo_inverse<double, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
+void pseudo_inverse<double, linalg_backend::HIP>::apply(linalg_long rows,
     linalg_long    columns,
     const double*  A,
     linalg_long    lda,
@@ -208,7 +208,7 @@ void pseudo_inverse<double, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
     size_t         workspace_size,
     void*          stream)
 {
-    LINALG_SCOPE("pseudo_inverse/rocm_blas<double>");
+    LINALG_SCOPE("pseudo_inverse/hip<double>");
     pseudo_inverse_impl(rows,
         columns,
         A,
@@ -222,14 +222,14 @@ void pseudo_inverse<double, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
 }
 
 template <>
-size_t pseudo_inverse<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t pseudo_inverse<float, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return pseudo_inverse_workspace_size_impl<float>(rows, columns);
 }
 
 template <>
-size_t pseudo_inverse<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t pseudo_inverse<double, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return pseudo_inverse_workspace_size_impl<double>(rows, columns);

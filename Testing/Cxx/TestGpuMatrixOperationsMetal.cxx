@@ -1,12 +1,12 @@
 // GPU matrix-operation tests exercising the struct-template API under
-// linalg_backend::METAL_BLAS. Companion to TestGpuMatrixOperations.cxx
-// (CUDA_BLAS/ROCM_BLAS), but intentionally narrower: METAL_BLAS is float
+// linalg_backend::METAL. Companion to TestGpuMatrixOperations.cxx
+// (CUDA/HIP), but intentionally narrower: METAL is float
 // only (Apple GPUs have no native double type) and only covers
 // multiplication, batched multiplication, triangular solves, transpose, norm, and trace, plus
 // portable matrix logarithm and square root (see
-// linalg_backend::METAL_BLAS's doc comment in include/common/backend.h) --
+// linalg_backend::METAL's doc comment in include/common/backend.h) --
 // cholesky/LU/QR/SVD/eigen/linear_solver/inversion/determinant/rank/
-// pseudo_inverse/least_squares have no METAL_BLAS specialization, so they
+// pseudo_inverse/least_squares have no METAL specialization, so they
 // have no coverage here. Reuses the MathGpu test-suite name: like all
 // backend-conditional tests in Testing/Cxx, this file contributes no TEST
 // cases unless LINALG_HAS_METAL is set, and LINALG_ENABLE_METAL is mutually
@@ -44,10 +44,10 @@ namespace
 using linalg::linalg_backend;
 using linalg_test::dense_matrix;
 
-constexpr linalg_backend MB  = linalg_backend::METAL_BLAS;
+constexpr linalg_backend MB  = linalg_backend::METAL;
 constexpr float          tol = 5.e-3F;
 
-// Minimal RAII page-aligned buffer: METAL_BLAS wraps every pointer it is
+// Minimal RAII page-aligned buffer: METAL wraps every pointer it is
 // given into an MTLBuffer via -newBufferWithBytesNoCopy:, which requires
 // page alignment (see include/common/metal_handle.h); plain `new`/
 // std::vector allocations are not guaranteed to be page-aligned, so tests
@@ -321,7 +321,7 @@ TEST(MathGpu, MatrixTrace)
 
 // Every covered struct-API entry point throws on a null required pointer or
 // a non-positive dimension -- mirrors MathGpu.InputValidation in
-// TestGpuMatrixOperations.cxx, scoped to METAL_BLAS's narrower op coverage.
+// TestGpuMatrixOperations.cxx, scoped to METAL's narrower op coverage.
 TEST(MathGpu, InputValidation)
 {
     const int                  n = 3;

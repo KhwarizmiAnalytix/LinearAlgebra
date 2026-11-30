@@ -9,11 +9,11 @@
 // of an n x n matrix, so -- exactly like trace_cublas.cu/trace_hip.hip,
 // which read the diagonal with a strided memcpy rather than launching a
 // kernel for O(n) work -- there is nothing worth dispatching to the GPU
-// here. METAL_BLAS's pointer is already host-visible (see
+// here. METAL's pointer is already host-visible (see
 // include/common/metal_handle.h's file comment on MTLResourceStorageModeShared
 // / unified memory), so this reads it directly with no Metal API calls at
 // all; `stream` is accepted for API-signature parity with every other
-// METAL_BLAS op but unused.
+// METAL op but unused.
 namespace linalg
 {
 namespace
@@ -36,10 +36,10 @@ float trace_impl(const float* A, linalg_int n, linalg_int lda)
 }  // namespace
 
 template <>
-float trace<float, linalg_backend::METAL_BLAS>::apply(
+float trace<float, linalg_backend::METAL>::apply(
     const float* A, linalg_int n, linalg_int lda, void* /*stream*/)
 {
-    LINALG_SCOPE("trace/metal_blas<float>");
+    LINALG_SCOPE("trace/metal<float>");
     return trace_impl(A, n, lda);
 }
 

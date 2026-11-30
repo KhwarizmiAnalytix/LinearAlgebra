@@ -611,10 +611,10 @@ T determinant_apply(BufSizeLuFn buf_size_lu,
 
 }  // namespace
 
-// ---- inversion<T, rocm_blas> specializations ----
+// ---- inversion<T, hip> specializations ----
 
 template <>
-void inversion<float, linalg_backend::ROCM_BLAS>::apply(float* m,
+void inversion<float, linalg_backend::HIP>::apply(float* m,
     linalg_int*        /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -622,14 +622,14 @@ void inversion<float, linalg_backend::ROCM_BLAS>::apply(float* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("inversion/rocm_blas<float>");
+    LINALG_SCOPE("inversion/hip<float>");
     inversion_apply(hipsolverDnSgetrf_bufferSize, hipsolverDnSgetrf, hipsolverDnSgetrs,
         hipsolverDnSpotrf_bufferSize, hipsolverDnSpotrf, hipsolverDnSpotrs,
         m, lda, type, workspace, workspace_size, stream);
 }
 
 template <>
-void inversion<double, linalg_backend::ROCM_BLAS>::apply(double* m,
+void inversion<double, linalg_backend::HIP>::apply(double* m,
     linalg_int*        /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -637,30 +637,30 @@ void inversion<double, linalg_backend::ROCM_BLAS>::apply(double* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("inversion/rocm_blas<double>");
+    LINALG_SCOPE("inversion/hip<double>");
     inversion_apply(hipsolverDnDgetrf_bufferSize, hipsolverDnDgetrf, hipsolverDnDgetrs,
         hipsolverDnDpotrf_bufferSize, hipsolverDnDpotrf, hipsolverDnDpotrs,
         m, lda, type, workspace, workspace_size, stream);
 }
 
 template <>
-size_t inversion<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t inversion<float, linalg_backend::HIP>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return inversion_ws_size<float>(lda, type);
 }
 
 template <>
-size_t inversion<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t inversion<double, linalg_backend::HIP>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return inversion_ws_size<double>(lda, type);
 }
 
-// ---- determinant<T, rocm_blas> specializations ----
+// ---- determinant<T, hip> specializations ----
 
 template <>
-float determinant<float, linalg_backend::ROCM_BLAS>::apply(float* m,
+float determinant<float, linalg_backend::HIP>::apply(float* m,
     linalg_int*                                                   /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -668,7 +668,7 @@ float determinant<float, linalg_backend::ROCM_BLAS>::apply(float* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("determinant/rocm_blas<float>");
+    LINALG_SCOPE("determinant/hip<float>");
     return determinant_apply(hipsolverDnSgetrf_bufferSize,
         hipsolverDnSgetrf,
         hipsolverDnSpotrf_bufferSize,
@@ -682,7 +682,7 @@ float determinant<float, linalg_backend::ROCM_BLAS>::apply(float* m,
 }
 
 template <>
-double determinant<double, linalg_backend::ROCM_BLAS>::apply(double* m,
+double determinant<double, linalg_backend::HIP>::apply(double* m,
     linalg_int*                                                    /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -690,7 +690,7 @@ double determinant<double, linalg_backend::ROCM_BLAS>::apply(double* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("determinant/rocm_blas<double>");
+    LINALG_SCOPE("determinant/hip<double>");
     return determinant_apply(hipsolverDnDgetrf_bufferSize,
         hipsolverDnDgetrf,
         hipsolverDnDpotrf_bufferSize,
@@ -704,14 +704,14 @@ double determinant<double, linalg_backend::ROCM_BLAS>::apply(double* m,
 }
 
 template <>
-size_t determinant<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t determinant<float, linalg_backend::HIP>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return determinant_ws_size<float>(lda, type);
 }
 
 template <>
-size_t determinant<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t determinant<double, linalg_backend::HIP>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return determinant_ws_size<double>(lda, type);

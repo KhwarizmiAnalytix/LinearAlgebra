@@ -12,7 +12,7 @@ estimation, with a portable scalar fallback, an optional **Intel MKL**
 (LAPACKE/BLAS) backend, an optional vendor-neutral **CBLAS/LAPACKE** backend
 (OpenBLAS, Accelerate, netlib, ...), and an optional **cuBLAS/cuSOLVER**
 (NVIDIA) or **hipBLAS/hipSOLVER** (AMD) GPU backend — mutually exclusive,
-same struct-template API, `linalg_backend::CUDA_BLAS`/`ROCM_BLAS`
+same struct-template API, `linalg_backend::CUDA`/`HIP`
 specializations, device pointers only, no implicit host transfers —
 covering every CPU op except general (non-symmetric) eigenvalue
 decomposition, for which neither cuSOLVER's nor hipSOLVER's dense API has
@@ -41,9 +41,9 @@ one consumer, not a required host.
   exception helper that used to live here is gone — error reporting goes
   straight through Logging's `LOGGING_THROW`/`logging::exception` now.
 - `include/matrix_operation/` — the public modules (CPU and GPU); the GPU
-  `linalg_backend::CUDA_BLAS` specializations are in
+  `linalg_backend::CUDA` specializations are in
   `src/matrix_operation/gpu/cublas/` (built when `LINALG_ENABLE_CUBLAS=ON`),
-  and `linalg_backend::ROCM_BLAS` specializations are in
+  and `linalg_backend::HIP` specializations are in
   `src/matrix_operation/gpu/hipblas/` (built when `LINALG_ENABLE_ROCBLAS=ON`).
 - `src/` — implementation (`.cpp`/`.cu`/`.hip`) files, mirroring `include/`'s
   layout (e.g. `include/matrix_operation/lu_decomposition.h` pairs with
@@ -100,22 +100,22 @@ for example, `square_root(A) * square_root(A) = A`. See
 for domain restrictions, source attribution, and performance limits.
 See [triangular solver](docs/triangular_solver.md) for multiple-RHS solve modes and backend behavior.
 
-### GPU backend (`linalg_backend::CUDA_BLAS`/`ROCM_BLAS`, `LINALG_ENABLE_CUBLAS=ON`/`LINALG_ENABLE_ROCBLAS=ON`)
+### GPU backend (`linalg_backend::CUDA`/`HIP`, `LINALG_ENABLE_CUBLAS=ON`/`LINALG_ENABLE_ROCBLAS=ON`)
 
 The GPU backend reuses the same struct-template API as every other backend.
 Include the same `include/matrix_operation/*.h` headers as the CPU path and
-use `linalg_backend::CUDA_BLAS` (NVIDIA, cuBLAS/cuSOLVER) or
-`linalg_backend::ROCM_BLAS` (AMD, hipBLAS/hipSOLVER) as the template
-argument — the two options are mutually exclusive in a given build:
+use `linalg_backend::CUDA` (NVIDIA, cuBLAS/cuSOLVER) or
+`linalg_backend::HIP` (AMD, hipBLAS/hipSOLVER) as the template
+argument — the two options are mutually exclusive in a given build.
 
 ```cpp
 #include "include/matrix_operation/svd_decomposition.h"
 
 // Query workspace, allocate on device, then call:
-linalg::svd_decomposition<double, linalg::linalg_backend::CUDA_BLAS>::apply(
+linalg::svd_decomposition<double, linalg::linalg_backend::CUDA>::apply(
     rows, cols, dA, lda, dS, dU, ldu, dVT, ldv, d_workspace, ws_size);
 // Or, in a LINALG_ENABLE_ROCBLAS build:
-linalg::svd_decomposition<double, linalg::linalg_backend::ROCM_BLAS>::apply(
+linalg::svd_decomposition<double, linalg::linalg_backend::HIP>::apply(
     rows, cols, dA, lda, dS, dU, ldu, dVT, ldv, d_workspace, ws_size);
 ```
 
@@ -129,7 +129,7 @@ a caller-owned device `int* pivot`. Cholesky takes caller-owned workspace,
 queried with `workspace_size(n, triangle)`. CPU signatures are unchanged.
 
 ```cpp
-linalg::norm<double, linalg::linalg_backend::CUDA_BLAS>::apply(
+linalg::norm<double, linalg::linalg_backend::CUDA>::apply(
     dA, rows, cols, cols, linalg::norm_type::FROBENIUS,
     nullptr, 0, d_result, stream);
 ```
@@ -165,9 +165,9 @@ Runtime-compiled Metal kernels retain an MSL compatibility layer.
 | `LINALG_ENABLE_BLIS` | OFF | Select BLIS as the CBLAS provider for `BLAS_LAPACKE`; activates BLAS support and requires a paired LAPACKE library for decompositions |
 | `LINALG_BLAS_RUNTIME_LIBRARY` | auto-detected OpenBLAS | Shared CBLAS provider (`.dll`, `.so`, `.dylib`) for combined MKL/BLAS builds |
 | `LINALG_LAPACKE_RUNTIME_LIBRARY` | empty | Optional separate shared LAPACKE provider; empty means LAPACKE is bundled in the CBLAS provider |
-| `LINALG_ENABLE_CUBLAS` | OFF | cuBLAS/cuSOLVER GPU backend (`linalg_backend::CUDA_BLAS` specializations, `src/matrix_operation/gpu/cublas/`); requires the CUDA toolkit, enables the CUDA language only when ON; mutually exclusive with ROCm and Metal |
-| `LINALG_ENABLE_ROCBLAS` | OFF | hipBLAS/hipSOLVER GPU backend (`linalg_backend::ROCM_BLAS` specializations, `src/matrix_operation/gpu/hipblas/`); requires a ROCm/HIP toolchain, enables the HIP language only when ON; mutually exclusive with CUDA and Metal |
-| `LINALG_ENABLE_METAL` | OFF | Metal Performance Shaders GPU backend (`linalg_backend::METAL_BLAS`); Apple platforms, float only; enables Objective-C++ and links Metal, MetalPerformanceShaders, and Foundation; mutually exclusive with CUDA and ROCm |
+| `LINALG_ENABLE_CUBLAS` | OFF | cuBLAS/cuSOLVER GPU backend (`linalg_backend::CUDA` specializations, `src/matrix_operation/gpu/cublas/`); requires the CUDA toolkit, enables the CUDA language only when ON; mutually exclusive with ROCm and Metal |
+| `LINALG_ENABLE_ROCBLAS` | OFF | hipBLAS/hipSOLVER GPU backend (`linalg_backend::HIP` specializations, `src/matrix_operation/gpu/hipblas/`); requires a ROCm/HIP toolchain, enables the HIP language only when ON; mutually exclusive with CUDA and Metal |
+| `LINALG_ENABLE_METAL` | OFF | Metal Performance Shaders GPU backend (`linalg_backend::METAL`); Apple platforms, float only; enables Objective-C++ and links Metal, MetalPerformanceShaders, and Foundation; mutually exclusive with CUDA and ROCm |
 | `LINALG_BUILD_EXAMPLES` | OFF | Build the four-backend CPU/GPU benchmark example; requires BLAS/LAPACKE, MKL and cuBLAS or hipBLAS |
 | `LINALG_ENABLE_PROFILING` | OFF | Enable Profiler instrumentation and build profiling programs; requires `Profiler::Profiler`. When OFF, Profiler is neither discovered nor linked |
 | `LINALG_CPU_BACKEND` | `sse` on x86_64, `neon` on arm64, `no` otherwise | CPU SIMD backend: `no`, `sse`, `avx`, `avx2`, `avx512`, `neon`, `sve`. `no` is scalar loops |
@@ -362,11 +362,11 @@ see the Implemented column.
 | **OpenBLAS** | CPU | ✅ | ✅* | ❌ | ❌ | ✅ via `LINALG_ENABLE_BLAS` |
 | **Apple Accelerate** | CPU / Apple Silicon | ✅ | ✅ | ✅ | ✅ | ✅ via `LINALG_ENABLE_BLAS` |
 | **Netlib BLAS/LAPACK** | CPU | ✅ | ✅ | ❌ | ❌ | ✅ via `LINALG_ENABLE_BLAS` |
-| **cuBLAS / cuSOLVER** | NVIDIA GPU | ✅ | ✅ | ❌ | ❌ | ✅ `LINALG_ENABLE_CUBLAS` (`linalg_backend::CUDA_BLAS`) |
+| **cuBLAS / cuSOLVER** | NVIDIA GPU | ✅ | ✅ | ❌ | ❌ | ✅ `LINALG_ENABLE_CUBLAS` (`linalg_backend::CUDA`) |
 | **BLIS** | CPU | ✅ | ❌ | ❌ | ❌ | ✅ via `LINALG_ENABLE_BLIS`; pair with LAPACKE for decompositions |
 | **cuBLASLt** | NVIDIA GPU | ✅ | — | — | — | ❌ not wired up |
 | **cuSPARSE** | NVIDIA GPU | — | — | ✅ | — | ❌ out of scope (dense only) |
-| **hipBLAS / hipSOLVER** | AMD GPU | ✅ | ✅ | ❌ | ❌ | ✅ `LINALG_ENABLE_ROCBLAS` (`linalg_backend::ROCM_BLAS`) |
+| **hipBLAS / hipSOLVER** | AMD GPU | ✅ | ✅ | ❌ | ❌ | ✅ `LINALG_ENABLE_ROCBLAS` (`linalg_backend::HIP`) |
 | **rocSPARSE** | AMD GPU | — | — | ✅ | — | ❌ out of scope (dense only) |
 
 \* OpenBLAS ships LAPACK only when built with its bundled reference LAPACK

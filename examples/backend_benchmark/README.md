@@ -50,7 +50,7 @@ stay lowercase so the recorded selections and report script remain compatible:
 | `NATIVE` | `native` |
 | `BLAS_LAPACKE` | `openblas` by default; `blis` with `LINALG_ENABLE_BLIS=ON` |
 | `MKL` | `mkl` |
-| `CUDA_BLAS` / `ROCM_BLAS` | `gpu` |
+| `CUDA` / `HIP` | `gpu` |
 
 To build the Google Benchmark executables alongside the examples, also set
 `-DLINALG_ENABLE_BENCHMARK=ON`. Their registered names contain the uppercase

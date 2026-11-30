@@ -111,19 +111,19 @@ void transpose_impl(
 }  // namespace
 
 template <>
-void transpose<float, linalg_backend::METAL_BLAS>::apply(linalg_long rows,
+void transpose<float, linalg_backend::METAL>::apply(linalg_long rows,
     linalg_long  columns,
     float*       m,
     void*        workspace,
     size_t       workspace_size,
     void*        stream)
 {
-    LINALG_SCOPE("transpose/metal_blas<float>");
+    LINALG_SCOPE("transpose/metal<float>");
     transpose_impl(rows, columns, m, workspace, workspace_size, stream);
 }
 
 template <>
-size_t transpose<float, linalg_backend::METAL_BLAS>::workspace_size(
+size_t transpose<float, linalg_backend::METAL>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return transpose_workspace_size_impl(rows, columns);

@@ -160,14 +160,14 @@ singular_values_layout<T> reduce_singular_values(const T* A,
 
 }  // namespace
 
-// ---- rank<T, rocm_blas> specializations ----
+// ---- rank<T, hip> specializations ----
 //
 // These synchronize the stream internally and return the result by value, to
 // match the primary (Backend-templated) template's signature exactly rather
 // than writing through a caller-owned device pointer.
 
 template <>
-linalg_long rank<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
+linalg_long rank<float, linalg_backend::HIP>::apply(const float* A,
     linalg_long                                                        rows,
     linalg_long                                                        columns,
     linalg_long                                                        lda,
@@ -176,7 +176,7 @@ linalg_long rank<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
     size_t                                                             workspace_size,
     void*                                                              stream)
 {
-    LINALG_SCOPE("rank/rocm_blas<float>");
+    LINALG_SCOPE("rank/hip<float>");
     const auto stream_t = static_cast<hipStream_t>(stream);
     const auto bufs      = reduce_singular_values(A, rows, columns, lda, tol, workspace,
         workspace_size, stream_t);
@@ -189,7 +189,7 @@ linalg_long rank<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
 }
 
 template <>
-linalg_long rank<double, linalg_backend::ROCM_BLAS>::apply(const double* A,
+linalg_long rank<double, linalg_backend::HIP>::apply(const double* A,
     linalg_long                                                         rows,
     linalg_long                                                         columns,
     linalg_long                                                         lda,
@@ -198,7 +198,7 @@ linalg_long rank<double, linalg_backend::ROCM_BLAS>::apply(const double* A,
     size_t                                                              workspace_size,
     void*                                                               stream)
 {
-    LINALG_SCOPE("rank/rocm_blas<double>");
+    LINALG_SCOPE("rank/hip<double>");
     const auto stream_t = static_cast<hipStream_t>(stream);
     const auto bufs      = reduce_singular_values(A, rows, columns, lda, tol, workspace,
         workspace_size, stream_t);
@@ -211,27 +211,27 @@ linalg_long rank<double, linalg_backend::ROCM_BLAS>::apply(const double* A,
 }
 
 template <>
-size_t rank<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t rank<float, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return singular_values_workspace_size_impl<float>(rows, columns);
 }
 
 template <>
-size_t rank<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t rank<double, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return singular_values_workspace_size_impl<double>(rows, columns);
 }
 
-// ---- condition_number<T, rocm_blas> specializations ----
+// ---- condition_number<T, hip> specializations ----
 //
 // tol is irrelevant to the condition number itself; reduce_singular_values
 // still computes a (discarded) rank alongside it since both reductions share
 // one kernel launch.
 
 template <>
-float condition_number<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
+float condition_number<float, linalg_backend::HIP>::apply(const float* A,
     linalg_long                                                            rows,
     linalg_long                                                            columns,
     linalg_long                                                            lda,
@@ -239,7 +239,7 @@ float condition_number<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
     size_t                                                                 workspace_size,
     void*                                                                  stream)
 {
-    LINALG_SCOPE("condition_number/rocm_blas<float>");
+    LINALG_SCOPE("condition_number/hip<float>");
     const auto stream_t = static_cast<hipStream_t>(stream);
     const auto bufs      = reduce_singular_values(A, rows, columns, lda, float(-1), workspace,
         workspace_size, stream_t);
@@ -253,7 +253,7 @@ float condition_number<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
 }
 
 template <>
-double condition_number<double, linalg_backend::ROCM_BLAS>::apply(const double* A,
+double condition_number<double, linalg_backend::HIP>::apply(const double* A,
     linalg_long                                                              rows,
     linalg_long                                                              columns,
     linalg_long                                                              lda,
@@ -261,7 +261,7 @@ double condition_number<double, linalg_backend::ROCM_BLAS>::apply(const double* 
     size_t                                                                   workspace_size,
     void*                                                                    stream)
 {
-    LINALG_SCOPE("condition_number/rocm_blas<double>");
+    LINALG_SCOPE("condition_number/hip<double>");
     const auto stream_t = static_cast<hipStream_t>(stream);
     const auto bufs      = reduce_singular_values(A, rows, columns, lda, double(-1), workspace,
         workspace_size, stream_t);
@@ -275,14 +275,14 @@ double condition_number<double, linalg_backend::ROCM_BLAS>::apply(const double* 
 }
 
 template <>
-size_t condition_number<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t condition_number<float, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return singular_values_workspace_size_impl<float>(rows, columns);
 }
 
 template <>
-size_t condition_number<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t condition_number<double, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return singular_values_workspace_size_impl<double>(rows, columns);

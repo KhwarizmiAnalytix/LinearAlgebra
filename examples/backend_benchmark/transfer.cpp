@@ -16,7 +16,7 @@
 // of the file is backend-agnostic.
 #if LINALG_HAS_CUBLAS
 #include <cuda_runtime_api.h>
-constexpr auto GPU_BACKEND = linalg::linalg_backend::CUDA_BLAS;
+constexpr auto GPU_BACKEND = linalg::linalg_backend::CUDA;
 #elif LINALG_HAS_ROCBLAS
 #include <hip/hip_runtime_api.h>
 using cudaError_t  = hipError_t;
@@ -35,7 +35,7 @@ using cudaStream_t = hipStream_t;
 #define cudaStreamSynchronize hipStreamSynchronize
 #define cudaStreamDestroy hipStreamDestroy
 #define cudaGetErrorString hipGetErrorString
-constexpr auto GPU_BACKEND = linalg::linalg_backend::ROCM_BLAS;
+constexpr auto GPU_BACKEND = linalg::linalg_backend::HIP;
 #else
 #error "transfer_analysis requires LINALG_ENABLE_CUBLAS or LINALG_ENABLE_ROCBLAS"
 #endif

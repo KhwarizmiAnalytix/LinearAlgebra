@@ -102,40 +102,40 @@ void transpose_device(
 }  // namespace detail
 
 template <>
-void transpose<float, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
+void transpose<float, linalg_backend::HIP>::apply(linalg_long rows,
     linalg_long  columns,
     float*       m,
     void*        workspace,
     size_t       workspace_size,
     void*        stream)
 {
-    LINALG_SCOPE("transpose/rocm_blas<float>");
+    LINALG_SCOPE("transpose/hip<float>");
     transpose_impl(rows, columns, m, workspace, workspace_size,
         static_cast<hipStream_t>(stream));
 }
 
 template <>
-void transpose<double, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
+void transpose<double, linalg_backend::HIP>::apply(linalg_long rows,
     linalg_long  columns,
     double*      m,
     void*        workspace,
     size_t       workspace_size,
     void*        stream)
 {
-    LINALG_SCOPE("transpose/rocm_blas<double>");
+    LINALG_SCOPE("transpose/hip<double>");
     transpose_impl(rows, columns, m, workspace, workspace_size,
         static_cast<hipStream_t>(stream));
 }
 
 template <>
-size_t transpose<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t transpose<float, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return transpose_workspace_size_impl<float>(rows, columns);
 }
 
 template <>
-size_t transpose<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t transpose<double, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     return transpose_workspace_size_impl<double>(rows, columns);

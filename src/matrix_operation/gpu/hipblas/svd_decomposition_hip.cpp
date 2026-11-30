@@ -259,7 +259,7 @@ void svd_apply(linalg_long rows,
     void*        stream)
 {
     LINALG_CHECK(lda == columns && ldu == std::min(rows, columns) && ldv == columns,
-        "svd_decomposition<rocm_blas>: lda/ldu/ldv must be tightly packed "
+        "svd_decomposition<hip>: lda/ldu/ldv must be tightly packed "
         "(lda==columns, ldu==min(rows,columns), ldv==columns)");
     const auto base =
         detail::svd_on_device_rocm_workspace_size(static_cast<const T*>(nullptr), rows, columns);
@@ -328,7 +328,7 @@ void svd_on_device_rocm(linalg_long rows,
 }  // namespace detail
 
 template <>
-void svd_decomposition<float, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
+void svd_decomposition<float, linalg_backend::HIP>::apply(linalg_long rows,
     linalg_long  columns,
     float*       A,
     linalg_long  lda,
@@ -341,12 +341,12 @@ void svd_decomposition<float, linalg_backend::ROCM_BLAS>::apply(linalg_long rows
     size_t       workspace_size,
     void*        stream)
 {
-    LINALG_SCOPE("svd_decomposition/rocm_blas<float>");
+    LINALG_SCOPE("svd_decomposition/hip<float>");
     svd_apply(rows, columns, A, lda, S, U, ldu, VT, ldv, workspace, workspace_size, stream);
 }
 
 template <>
-void svd_decomposition<double, linalg_backend::ROCM_BLAS>::apply(linalg_long rows,
+void svd_decomposition<double, linalg_backend::HIP>::apply(linalg_long rows,
     linalg_long  columns,
     double*      A,
     linalg_long  lda,
@@ -359,12 +359,12 @@ void svd_decomposition<double, linalg_backend::ROCM_BLAS>::apply(linalg_long row
     size_t       workspace_size,
     void*        stream)
 {
-    LINALG_SCOPE("svd_decomposition/rocm_blas<double>");
+    LINALG_SCOPE("svd_decomposition/hip<double>");
     svd_apply(rows, columns, A, lda, S, U, ldu, VT, ldv, workspace, workspace_size, stream);
 }
 
 template <>
-size_t svd_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t svd_decomposition<float, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     const auto base = detail::svd_on_device_rocm_workspace_size(static_cast<const float*>(nullptr), rows, columns);
@@ -375,7 +375,7 @@ size_t svd_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size(
 }
 
 template <>
-size_t svd_decomposition<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t svd_decomposition<double, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns)
 {
     const auto base = detail::svd_on_device_rocm_workspace_size(static_cast<const double*>(nullptr), rows, columns);

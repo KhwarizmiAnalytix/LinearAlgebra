@@ -329,7 +329,7 @@ class LinearAlgebraBazelConfiguration:
                 self.exception_mode = None
             elif arg_lower == "mkl":
                 self.enable_mkl = True
-            elif arg_lower == "blas":
+            elif arg_lower in ("blas", "blas_lapacke"):
                 self.enable_blas = True
             elif arg_lower == "blis":
                 # LINALG_ENABLE_BLIS activates the same blas_lapacke source
@@ -839,7 +839,7 @@ class LinearAlgebraBazelConfiguration:
         self._pf("Shared libs", self._on_off(self.shared_libs))
         self._pf("MKL", self._on_off(self.enable_mkl))
         self._pf(
-            "BLAS" + (" (via BLIS)" if self.blis_label else ""),
+            "BLAS_LAPACKE" + (" (via BLIS)" if self.blis_label else ""),
             self._on_off(self.enable_blas),
         )
         self._pf("LU pivoting", self._on_off(self.lu_pivoting))
@@ -1437,7 +1437,7 @@ def print_help() -> None:
     print("  static         - Bazel's own default (no define needed)")
     print("\nLinearAlgebra numerics (mirror CMake LINALG_ENABLE_*):")
     print("  mkl            - --define=linalg_enable_mkl=true")
-    print("  blas           - --define=linalg_enable_blas=true")
+    print("  blas | blas_lapacke - --define=linalg_enable_blas=true")
     print("  blis           - same as 'blas' (Bazel has no separate BLIS library")
     print("                   resolution; see module docstring)")
     print("  lupivoting     - --define=linalg_lu_pivoting=true")

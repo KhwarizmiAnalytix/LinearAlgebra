@@ -144,7 +144,7 @@ bool lu_apply_impl(BufSizeFn buffer_size,
 }  // namespace
 
 template <>
-bool lu_decomposition<float, linalg_backend::CUDA_BLAS>::apply(float* m,
+bool lu_decomposition<float, linalg_backend::CUDA>::apply(float* m,
     linalg_int                                                        lda,
     linalg_int*                                                       pivot,
     void*                                                             workspace,
@@ -152,7 +152,7 @@ bool lu_decomposition<float, linalg_backend::CUDA_BLAS>::apply(float* m,
     int*                                                              info,
     void*                                                             stream)
 {
-    LINALG_SCOPE("lu_decomposition/cuda_blas<float>");
+    LINALG_SCOPE("lu_decomposition/cuda<float>");
     return lu_apply_impl(cusolverDnSgetrf_bufferSize,
         cusolverDnSgetrf,
         m,
@@ -165,7 +165,7 @@ bool lu_decomposition<float, linalg_backend::CUDA_BLAS>::apply(float* m,
 }
 
 template <>
-bool lu_decomposition<double, linalg_backend::CUDA_BLAS>::apply(double* m,
+bool lu_decomposition<double, linalg_backend::CUDA>::apply(double* m,
     linalg_int                                                         lda,
     linalg_int*                                                        pivot,
     void*                                                              workspace,
@@ -173,7 +173,7 @@ bool lu_decomposition<double, linalg_backend::CUDA_BLAS>::apply(double* m,
     int*                                                               info,
     void*                                                              stream)
 {
-    LINALG_SCOPE("lu_decomposition/cuda_blas<double>");
+    LINALG_SCOPE("lu_decomposition/cuda<double>");
     return lu_apply_impl(cusolverDnDgetrf_bufferSize,
         cusolverDnDgetrf,
         m,
@@ -186,13 +186,13 @@ bool lu_decomposition<double, linalg_backend::CUDA_BLAS>::apply(double* m,
 }
 
 template <>
-size_t lu_decomposition<float, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int lda)
+size_t lu_decomposition<float, linalg_backend::CUDA>::workspace_size(linalg_int lda)
 {
     return lu_ws_size<float>(lda);
 }
 
 template <>
-size_t lu_decomposition<double, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int lda)
+size_t lu_decomposition<double, linalg_backend::CUDA>::workspace_size(linalg_int lda)
 {
     return lu_ws_size<double>(lda);
 }

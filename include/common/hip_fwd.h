@@ -1,7 +1,7 @@
 /*
  * LinearAlgebra — forward declaration of HIP's opaque stream handle.
  *
- * Lets the ROCM_BLAS struct-template specializations accept a caller's
+ * Lets the HIP struct-template specializations accept a caller's
  * stream parameter without requiring the ROCm toolkit's own headers on
  * every consumer's include path — in particular, a CPU-only build of this
  * library needs no HIP toolchain at all (see CMakeLists.txt), and these

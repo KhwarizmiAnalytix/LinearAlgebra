@@ -15,13 +15,13 @@
 // linalg_backend tag to specialize against; only one GPU backend's
 // definition of this symbol may be linked in at a time.
 //
-// METAL_BLAS defines only the float overload: Apple GPUs have no native
+// METAL defines only the float overload: Apple GPUs have no native
 // double type (see include/common/backend.h), and this symbol -- unlike
-// multiplication<T, METAL_BLAS> -- has no per-type specialization to simply
+// multiplication<T, METAL> -- has no per-type specialization to simply
 // omit, so the double overload is left undefined here; linking a caller
 // that references batched_matrix_multiplication(double, ...) under
 // LINALG_ENABLE_METAL fails at link time, the same way it would under a
-// hypothetical CUDA_BLAS/ROCM_BLAS build missing that translation unit.
+// hypothetical CUDA/HIP build missing that translation unit.
 namespace linalg
 {
 namespace

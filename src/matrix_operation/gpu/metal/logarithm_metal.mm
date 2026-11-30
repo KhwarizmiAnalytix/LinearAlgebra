@@ -13,8 +13,8 @@ namespace
 inline id<MTLComputePipelineState> logarithm_pipeline(unsigned stage)
 {
     // Compile only the triangular and elementwise stages here. The complex
-    // Schur reduction runs through schur_decomposition<METAL_BLAS> and dense
-    // products go through multiplication<METAL_BLAS>, both with their own
+    // Schur reduction runs through schur_decomposition<METAL> and dense
+    // products go through multiplication<METAL>, both with their own
     // existing Metal paths.
     static NSArray<id<MTLComputePipelineState>>* pipelines = []
     {
@@ -151,7 +151,7 @@ void logarithm_impl(const float* a,
     size_t                       workspace_size,
     void*                        stream)
 {
-    constexpr auto Backend = linalg_backend::METAL_BLAS;
+    constexpr auto Backend = linalg_backend::METAL;
     const auto     page    = static_cast<size_t>(getpagesize());
     detail::check_logarithm_order(n);
     detail::check_schur_function_arguments<float, Backend>(a, n, lda, result, ldc, workspace,
@@ -227,7 +227,7 @@ void logarithm_impl(const float* a,
 }  // namespace
 
 template <>
-void logarithm<float, linalg_backend::METAL_BLAS>::apply(const float* a,
+void logarithm<float, linalg_backend::METAL>::apply(const float* a,
     linalg_int                                                        n,
     linalg_int                                                        lda,
     float*                                                            result,
@@ -240,10 +240,10 @@ void logarithm<float, linalg_backend::METAL_BLAS>::apply(const float* a,
     logarithm_impl(a, n, lda, result, ldc, workspace, workspace_size, stream);
 }
 
-template <> size_t logarithm<float, linalg_backend::METAL_BLAS>::workspace_size(linalg_int n)
+template <> size_t logarithm<float, linalg_backend::METAL>::workspace_size(linalg_int n)
 {
     detail::check_logarithm_order(n);
-    return detail::logarithm_workspace_size<float, linalg_backend::METAL_BLAS>(
+    return detail::logarithm_workspace_size<float, linalg_backend::METAL>(
         n, static_cast<size_t>(getpagesize()));
 }
 

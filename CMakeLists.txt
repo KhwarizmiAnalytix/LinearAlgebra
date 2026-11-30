@@ -17,14 +17,14 @@
 # Metal Performance Shaders GPU code paths under
 # src/matrix_operation/gpu/metal/ (float only; multiplication, batched
 # multiplication, transpose, norm, and trace only — see linalg_backend::
-# METAL_BLAS's doc comment in include/common/backend.h). These (and
+# METAL's doc comment in include/common/backend.h). These (and
 # LINALG_HAS_LAPACKE, LINALG_HAS_ACCELERATE, LINALG_HAS_VECTORIZATION,
 # LINALG_HAS_LU_PIVOTING, LINALG_HAS_WIN32_WARNINGS below) are
 # always-defined 0/1 macros, checked in C++ with plain #if (never
 # #ifdef/#if defined), not conditionally-defined ones. Active for every CPU
 # op except exponential and the tri-/pentadiagonal operations (scalar
 # only), and every GPU op except general (non-symmetric) eigenvalue
-# decomposition (METAL_BLAS covers a narrower subset still, see above).
+# decomposition (METAL covers a narrower subset still, see above).
 # LINALG_GPU_BACKEND selects exactly one GPU backend (cuda/hip/metal/none):
 # all three GPU backends target the same `batched_matrix_multiplication`
 # free-function symbol (include/matrix_operation/multiplication_batched.h),
@@ -95,7 +95,7 @@ set(LINALG_GPU_BACKEND "none"
     CACHE STRING "GPU backend for LinearAlgebra: none, cuda, hip, metal"
 )
 set_property(CACHE LINALG_GPU_BACKEND PROPERTY STRINGS none cuda hip metal)
-# CI, examples, and the configuration regression tests still pass the boolean
+# The examples and the configuration regression tests still pass the boolean
 # switches that LINALG_GPU_BACKEND replaced. Honor one of them when the
 # selector is left at its default.
 set(_linalg_legacy_gpus)

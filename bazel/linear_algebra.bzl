@@ -15,6 +15,7 @@ def linear_algebra_copts():
             "/wd4267",  # size_t → int conversion (mirrors CMake /wd4267)
             "/wd4715",  # not all control paths return (mirrors CMake /wd4715)
             "/wd4018",  # signed/unsigned comparison (mirrors CMake /wd4018)
+            "/wd4834",  # discarded [[nodiscard]] result (mirrors CMake /wd4834)
             "/WX",  # warnings as errors (mirrors CMake /WX)
         ],
         "//conditions:default": [

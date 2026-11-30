@@ -8,7 +8,7 @@
 namespace linalg
 {
 template <>
-void triangular_solver<float, linalg_backend::METAL_BLAS>::apply(bool upper,
+void triangular_solver<float, linalg_backend::METAL>::apply(bool upper,
     bool                                                              transpose,
     bool                                                              unit,
     linalg_int                                                        n,
@@ -70,7 +70,7 @@ void triangular_solver<float, linalg_backend::METAL_BLAS>::apply(bool upper,
 }
 
 template <>
-size_t triangular_solver<float, linalg_backend::METAL_BLAS>::workspace_size(
+size_t triangular_solver<float, linalg_backend::METAL>::workspace_size(
     linalg_int n, linalg_int nrhs)
 {
     detail::check_triangular_dimensions(n, nrhs);

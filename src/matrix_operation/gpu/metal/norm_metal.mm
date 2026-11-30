@@ -132,8 +132,8 @@ size_t norm_workspace_size_impl(linalg_long rows, linalg_long columns, norm_type
     case norm_type::TWO:
     default:
         LINALG_THROW(
-            "norm<metal_blas>: unsupported norm_type (TWO requires an on-device SVD, not "
-            "available on METAL_BLAS)",
+            "norm<metal>: unsupported norm_type (TWO requires an on-device SVD, not "
+            "available on METAL)",
             static_cast<linalg_int>(type));
     }
     return arena.total_size();
@@ -150,7 +150,7 @@ float norm_impl(const float* A,
 {
     LINALG_CHECK(A != nullptr, "norm: device input must not be null");
     LINALG_CHECK(rows > 0 && columns > 0, "norm: dimensions must be positive");
-    LINALG_CHECK(lda == columns, "norm<metal_blas>: requires tightly packed lda");
+    LINALG_CHECK(lda == columns, "norm<metal>: requires tightly packed lda");
     LINALG_CHECK(workspace_size >= norm_workspace_size_impl(rows, columns, type),
         "norm: workspace_size too small");
 
@@ -209,7 +209,7 @@ float norm_impl(const float* A,
 }  // namespace
 
 template <>
-float norm<float, linalg_backend::METAL_BLAS>::apply(const float* A,
+float norm<float, linalg_backend::METAL>::apply(const float* A,
     linalg_long                                                   rows,
     linalg_long                                                   columns,
     linalg_long                                                   lda,
@@ -218,12 +218,12 @@ float norm<float, linalg_backend::METAL_BLAS>::apply(const float* A,
     size_t                                                        workspace_size,
     void*                                                         stream)
 {
-    LINALG_SCOPE("norm/metal_blas<float>");
+    LINALG_SCOPE("norm/metal<float>");
     return norm_impl(A, rows, columns, lda, type, workspace, workspace_size, stream);
 }
 
 template <>
-size_t norm<float, linalg_backend::METAL_BLAS>::workspace_size(
+size_t norm<float, linalg_backend::METAL>::workspace_size(
     linalg_long rows, linalg_long columns, norm_type type)
 {
     return norm_workspace_size_impl(rows, columns, type);

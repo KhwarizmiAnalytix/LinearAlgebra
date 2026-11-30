@@ -31,7 +31,7 @@ template <typename T, linalg_backend Backend> struct lu_decomposition
      *     1-based index of the first U diagonal entry that is exactly zero. As with getrf, a
      *     zero pivot does not stop the factorization: m and pivot still hold a complete
      *     factorization A = P * L * U, with U singular. Always host memory, written before
-     *     apply() returns; the CUDA_BLAS/ROCM_BLAS backends copy the device status to the host
+     *     apply() returns; the CUDA/HIP backends copy the device status to the host
      *     and synchronize before returning.
      * @return True if U is nonsingular (info == 0); false otherwise.
      */

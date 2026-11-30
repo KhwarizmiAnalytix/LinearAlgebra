@@ -54,7 +54,7 @@ if(LINALG_ENABLE_GTEST)
 
     # LINALG_ENABLE_CUBLAS and LINALG_ENABLE_ROCBLAS are mutually exclusive
     # (CMakeLists.txt), so this is the same MathGpu.* suite as
-    # LinearAlgebraCudaTests above, compiled against ROCM_BLAS instead.
+    # LinearAlgebraCudaTests above, compiled against HIP instead.
     if(LINALG_ENABLE_ROCBLAS)
         add_test(NAME LinearAlgebraRocmTests COMMAND LinearAlgebraCxxTests --gtest_filter=MathGpu.*
                  WORKING_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"

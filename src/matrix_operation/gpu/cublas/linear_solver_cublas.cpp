@@ -242,7 +242,7 @@ void linear_solver_apply(BufSizeLuFn buf_size_lu,
 }  // namespace
 
 template <>
-void linear_solver<float, linalg_backend::CUDA_BLAS>::apply(float* m,
+void linear_solver<float, linalg_backend::CUDA>::apply(float* m,
     linalg_int*        /*pivot*/,
     linalg_int         lda,
     float*             x,
@@ -251,14 +251,14 @@ void linear_solver<float, linalg_backend::CUDA_BLAS>::apply(float* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("linear_solver/cuda_blas<float>");
+    LINALG_SCOPE("linear_solver/cuda<float>");
     linear_solver_apply(cusolverDnSgetrf_bufferSize, cusolverDnSgetrf, cusolverDnSgetrs,
         cusolverDnSpotrf_bufferSize, cusolverDnSpotrf, cusolverDnSpotrs,
         m, lda, x, type, workspace, workspace_size, stream);
 }
 
 template <>
-void linear_solver<double, linalg_backend::CUDA_BLAS>::apply(double* m,
+void linear_solver<double, linalg_backend::CUDA>::apply(double* m,
     linalg_int*        /*pivot*/,
     linalg_int         lda,
     double*            x,
@@ -267,21 +267,21 @@ void linear_solver<double, linalg_backend::CUDA_BLAS>::apply(double* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("linear_solver/cuda_blas<double>");
+    LINALG_SCOPE("linear_solver/cuda<double>");
     linear_solver_apply(cusolverDnDgetrf_bufferSize, cusolverDnDgetrf, cusolverDnDgetrs,
         cusolverDnDpotrf_bufferSize, cusolverDnDpotrf, cusolverDnDpotrs,
         m, lda, x, type, workspace, workspace_size, stream);
 }
 
 template <>
-size_t linear_solver<float, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t linear_solver<float, linalg_backend::CUDA>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return linear_solver_ws_size<float>(lda, type);
 }
 
 template <>
-size_t linear_solver<double, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t linear_solver<double, linalg_backend::CUDA>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return linear_solver_ws_size<double>(lda, type);

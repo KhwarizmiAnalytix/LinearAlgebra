@@ -77,9 +77,11 @@ def argument_parser(bazel: bool = False) -> argparse.ArgumentParser:
     for option in OPTIONS:
         kind = option["kind"]
         converter = boolean if kind in ("bool", "cuda-compat") else (str.upper if kind == "upper-enum" else str.lower if kind == "enum" else str)
-        aliases = ["--" + option["name"]]
-        if "-" in option["name"]:
-            aliases.append("--" + option["name"].replace("-", "_"))
+        aliases = []
+        for name in (option["name"], *option.get("aliases", ())):
+            aliases.append("--" + name)
+            if "-" in name:
+                aliases.append("--" + name.replace("-", "_"))
         parser.add_argument(*aliases, dest=option["name"].replace("-", "_"), type=converter, choices=option.get("choices"), help=f"Set {option['name']} ({'on/off' if kind in ('bool','cuda-compat') else 'project setting'})")
     return parser
 
@@ -122,7 +124,7 @@ def validate_legacy(tokens, flags_factory, parser):
     """Reject misspelled actions rather than silently ignoring them."""
     flags = flags_factory([])
     allowed = set(next(value for name, value in vars(flags).items() if name.endswith("__key")))
-    allowed.update(ACTIONS | {"release", "debug", "relwithdebinfo", "minsizerel", "ninja", "xcode", "vs17", "vs19", "vs22", "vs26", "clang", "clang-cl", "gcc", "msvc", "shared", "address", "undefined", "thread", "memory", "leak", "ccache", "sccache", "buildcache", "none", "no", "sse", "avx", "avx2", "avx512", "neon", "sve", "cuda", "hip", "metal", "native", "loguru", "glog", "spdlog", "sequential", "stdthread", "openmp", "tbb", "v", "vv", "torch", "noinstall", "tao", "logfatal", "throw", "nocxademangle", "nomimalloc", "batch", "clean"})
+    allowed.update(ACTIONS | {"release", "debug", "relwithdebinfo", "minsizerel", "ninja", "xcode", "vs17", "vs19", "vs22", "vs26", "clang", "clang-cl", "gcc", "msvc", "shared", "address", "undefined", "thread", "memory", "leak", "ccache", "sccache", "buildcache", "none", "no", "sse", "avx", "avx2", "avx512", "neon", "sve", "cuda", "hip", "metal", "blas_lapacke", "native", "loguru", "glog", "spdlog", "sequential", "stdthread", "openmp", "tbb", "v", "vv", "torch", "noinstall", "tao", "logfatal", "throw", "nocxademangle", "nomimalloc", "batch", "clean"})
     for token in tokens:
         if token in allowed or token.startswith(("lto.", "linker.", "backend.", "gpu.", "gpu_backend.", "cpu_backend.", "parallel_backend.", "packet_size.")) or re.fullmatch(r"(?:cxx|c\+\+)\d+|psize\d+|sve(?:128|256|512)", token):
             continue

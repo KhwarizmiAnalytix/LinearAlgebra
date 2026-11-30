@@ -163,7 +163,7 @@ void logarithm_impl(const T* a,
 }  // namespace
 
 template <>
-void logarithm<float, linalg_backend::CUDA_BLAS>::apply(const float* a,
+void logarithm<float, linalg_backend::CUDA>::apply(const float* a,
     linalg_int                                                       n,
     linalg_int                                                       lda,
     float*                                                           result,
@@ -173,18 +173,18 @@ void logarithm<float, linalg_backend::CUDA_BLAS>::apply(const float* a,
     void*                                                            stream)
 {
     LINALG_FUNCTION();
-    logarithm_impl<float, linalg_backend::CUDA_BLAS>(
+    logarithm_impl<float, linalg_backend::CUDA>(
         a, n, lda, result, ldc, workspace, workspace_size, stream);
 }
 
-template <> size_t logarithm<float, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int n)
+template <> size_t logarithm<float, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
     detail::check_logarithm_order(n);
-    return detail::logarithm_workspace_size<float, linalg_backend::CUDA_BLAS>(n);
+    return detail::logarithm_workspace_size<float, linalg_backend::CUDA>(n);
 }
 
 template <>
-void logarithm<double, linalg_backend::CUDA_BLAS>::apply(const double* a,
+void logarithm<double, linalg_backend::CUDA>::apply(const double* a,
     linalg_int                                                         n,
     linalg_int                                                         lda,
     double*                                                            result,
@@ -194,14 +194,14 @@ void logarithm<double, linalg_backend::CUDA_BLAS>::apply(const double* a,
     void*                                                              stream)
 {
     LINALG_FUNCTION();
-    logarithm_impl<double, linalg_backend::CUDA_BLAS>(
+    logarithm_impl<double, linalg_backend::CUDA>(
         a, n, lda, result, ldc, workspace, workspace_size, stream);
 }
 
-template <> size_t logarithm<double, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int n)
+template <> size_t logarithm<double, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
     detail::check_logarithm_order(n);
-    return detail::logarithm_workspace_size<double, linalg_backend::CUDA_BLAS>(n);
+    return detail::logarithm_workspace_size<double, linalg_backend::CUDA>(n);
 }
 
 }  // namespace linalg

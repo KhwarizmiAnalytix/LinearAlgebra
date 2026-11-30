@@ -611,10 +611,10 @@ T determinant_apply(BufSizeLuFn buf_size_lu,
 
 }  // namespace
 
-// ---- inversion<T, cuda_blas> specializations ----
+// ---- inversion<T, cuda> specializations ----
 
 template <>
-void inversion<float, linalg_backend::CUDA_BLAS>::apply(float* m,
+void inversion<float, linalg_backend::CUDA>::apply(float* m,
     linalg_int*        /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -622,14 +622,14 @@ void inversion<float, linalg_backend::CUDA_BLAS>::apply(float* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("inversion/cuda_blas<float>");
+    LINALG_SCOPE("inversion/cuda<float>");
     inversion_apply(cusolverDnSgetrf_bufferSize, cusolverDnSgetrf, cusolverDnSgetrs,
         cusolverDnSpotrf_bufferSize, cusolverDnSpotrf, cusolverDnSpotrs,
         m, lda, type, workspace, workspace_size, stream);
 }
 
 template <>
-void inversion<double, linalg_backend::CUDA_BLAS>::apply(double* m,
+void inversion<double, linalg_backend::CUDA>::apply(double* m,
     linalg_int*        /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -637,30 +637,30 @@ void inversion<double, linalg_backend::CUDA_BLAS>::apply(double* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("inversion/cuda_blas<double>");
+    LINALG_SCOPE("inversion/cuda<double>");
     inversion_apply(cusolverDnDgetrf_bufferSize, cusolverDnDgetrf, cusolverDnDgetrs,
         cusolverDnDpotrf_bufferSize, cusolverDnDpotrf, cusolverDnDpotrs,
         m, lda, type, workspace, workspace_size, stream);
 }
 
 template <>
-size_t inversion<float, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t inversion<float, linalg_backend::CUDA>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return inversion_ws_size<float>(lda, type);
 }
 
 template <>
-size_t inversion<double, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t inversion<double, linalg_backend::CUDA>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return inversion_ws_size<double>(lda, type);
 }
 
-// ---- determinant<T, cuda_blas> specializations ----
+// ---- determinant<T, cuda> specializations ----
 
 template <>
-float determinant<float, linalg_backend::CUDA_BLAS>::apply(float* m,
+float determinant<float, linalg_backend::CUDA>::apply(float* m,
     linalg_int*                                                   /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -668,7 +668,7 @@ float determinant<float, linalg_backend::CUDA_BLAS>::apply(float* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("determinant/cuda_blas<float>");
+    LINALG_SCOPE("determinant/cuda<float>");
     return determinant_apply(cusolverDnSgetrf_bufferSize,
         cusolverDnSgetrf,
         cusolverDnSpotrf_bufferSize,
@@ -682,7 +682,7 @@ float determinant<float, linalg_backend::CUDA_BLAS>::apply(float* m,
 }
 
 template <>
-double determinant<double, linalg_backend::CUDA_BLAS>::apply(double* m,
+double determinant<double, linalg_backend::CUDA>::apply(double* m,
     linalg_int*                                                    /*pivot*/,
     linalg_int         lda,
     linear_solver_type type,
@@ -690,7 +690,7 @@ double determinant<double, linalg_backend::CUDA_BLAS>::apply(double* m,
     size_t             workspace_size,
     void*              stream)
 {
-    LINALG_SCOPE("determinant/cuda_blas<double>");
+    LINALG_SCOPE("determinant/cuda<double>");
     return determinant_apply(cusolverDnDgetrf_bufferSize,
         cusolverDnDgetrf,
         cusolverDnDpotrf_bufferSize,
@@ -704,14 +704,14 @@ double determinant<double, linalg_backend::CUDA_BLAS>::apply(double* m,
 }
 
 template <>
-size_t determinant<float, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t determinant<float, linalg_backend::CUDA>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return determinant_ws_size<float>(lda, type);
 }
 
 template <>
-size_t determinant<double, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t determinant<double, linalg_backend::CUDA>::workspace_size(
     linalg_int lda, linear_solver_type type)
 {
     return determinant_ws_size<double>(lda, type);

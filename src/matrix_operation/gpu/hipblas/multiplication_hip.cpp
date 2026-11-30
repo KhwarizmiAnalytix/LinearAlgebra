@@ -65,7 +65,7 @@ void multiplication_impl(GemmFn gemm,
 }  // namespace
 
 template <>
-void multiplication<float, linalg_backend::ROCM_BLAS>::apply(bool transpose_a,
+void multiplication<float, linalg_backend::HIP>::apply(bool transpose_a,
     bool           transpose_b,
     linalg_int     rows,
     linalg_int     columns,
@@ -82,14 +82,14 @@ void multiplication<float, linalg_backend::ROCM_BLAS>::apply(bool transpose_a,
     size_t /*workspace_size*/,
     void*          stream)
 {
-    LINALG_SCOPE("multiplication/rocm_blas<float>");
+    LINALG_SCOPE("multiplication/hip<float>");
     multiplication_impl(hipblasSgemm, alpha, beta, transpose_a, transpose_b,
         rows, columns, depth, a, lda, b, ldb, c, ldc,
         static_cast<hipStream_t>(stream));
 }
 
 template <>
-void multiplication<double, linalg_backend::ROCM_BLAS>::apply(bool transpose_a,
+void multiplication<double, linalg_backend::HIP>::apply(bool transpose_a,
     bool           transpose_b,
     linalg_int     rows,
     linalg_int     columns,
@@ -106,21 +106,21 @@ void multiplication<double, linalg_backend::ROCM_BLAS>::apply(bool transpose_a,
     size_t /*workspace_size*/,
     void*          stream)
 {
-    LINALG_SCOPE("multiplication/rocm_blas<double>");
+    LINALG_SCOPE("multiplication/hip<double>");
     multiplication_impl(hipblasDgemm, alpha, beta, transpose_a, transpose_b,
         rows, columns, depth, a, lda, b, ldb, c, ldc,
         static_cast<hipStream_t>(stream));
 }
 
 template <>
-size_t multiplication<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t multiplication<float, linalg_backend::HIP>::workspace_size(
     linalg_int /*rows*/, linalg_int /*columns*/, linalg_int /*depth*/)
 {
     return 0;
 }
 
 template <>
-size_t multiplication<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t multiplication<double, linalg_backend::HIP>::workspace_size(
     linalg_int /*rows*/, linalg_int /*columns*/, linalg_int /*depth*/)
 {
     return 0;

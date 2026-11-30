@@ -157,14 +157,14 @@ void qr_q(Fn    orgqr,
 }
 }  // namespace
 template <>
-size_t qr_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size_r(
+size_t qr_decomposition<float, linalg_backend::HIP>::workspace_size_r(
     linalg_long rows, linalg_long columns)
 {
     const auto lwork = qr_r_lwork<float>(hipsolverDnSgeqrf_bufferSize, rows, columns);
     return qr_size<float>(rows, columns, lwork);
 }
 template <>
-void qr_decomposition<float, linalg_backend::ROCM_BLAS>::apply_r(linalg_long rows,
+void qr_decomposition<float, linalg_backend::HIP>::apply_r(linalg_long rows,
     linalg_long                                                              columns,
     float*                                                                   A,
     linalg_long                                                              lda,
@@ -173,19 +173,19 @@ void qr_decomposition<float, linalg_backend::ROCM_BLAS>::apply_r(linalg_long row
     size_t                                                                   workspace_size,
     void*                                                                    stream)
 {
-    LINALG_SCOPE("qr_decomposition/rocm_blas<float>/apply_r");
+    LINALG_SCOPE("qr_decomposition/hip<float>/apply_r");
     const auto lwork = qr_r_lwork<float>(hipsolverDnSgeqrf_bufferSize, rows, columns);
     qr_r(hipsolverDnSgeqrf, rows, columns, A, lda, tau, workspace, workspace_size, stream, lwork);
 }
 template <>
-size_t qr_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size_q(
+size_t qr_decomposition<float, linalg_backend::HIP>::workspace_size_q(
     linalg_long rows, linalg_long columns)
 {
     const auto lwork = qr_q_lwork<float>(hipsolverDnSorgqr_bufferSize, rows, columns);
     return qr_size<float>(rows, std::min(rows, columns), lwork);
 }
 template <>
-void qr_decomposition<float, linalg_backend::ROCM_BLAS>::apply_q(linalg_long rows,
+void qr_decomposition<float, linalg_backend::HIP>::apply_q(linalg_long rows,
     linalg_long                                                              columns,
     float*                                                                   A,
     linalg_long                                                              lda,
@@ -194,19 +194,19 @@ void qr_decomposition<float, linalg_backend::ROCM_BLAS>::apply_q(linalg_long row
     size_t                                                                   workspace_size,
     void*                                                                    stream)
 {
-    LINALG_SCOPE("qr_decomposition/rocm_blas<float>/apply_q");
+    LINALG_SCOPE("qr_decomposition/hip<float>/apply_q");
     const auto lwork = qr_q_lwork<float>(hipsolverDnSorgqr_bufferSize, rows, columns);
     qr_q(hipsolverDnSorgqr, rows, columns, A, lda, tau, workspace, workspace_size, stream, lwork);
 }
 template <>
-size_t qr_decomposition<double, linalg_backend::ROCM_BLAS>::workspace_size_r(
+size_t qr_decomposition<double, linalg_backend::HIP>::workspace_size_r(
     linalg_long rows, linalg_long columns)
 {
     const auto lwork = qr_r_lwork<double>(hipsolverDnDgeqrf_bufferSize, rows, columns);
     return qr_size<double>(rows, columns, lwork);
 }
 template <>
-void qr_decomposition<double, linalg_backend::ROCM_BLAS>::apply_r(linalg_long rows,
+void qr_decomposition<double, linalg_backend::HIP>::apply_r(linalg_long rows,
     linalg_long                                                               columns,
     double*                                                                   A,
     linalg_long                                                               lda,
@@ -215,19 +215,19 @@ void qr_decomposition<double, linalg_backend::ROCM_BLAS>::apply_r(linalg_long ro
     size_t                                                                    workspace_size,
     void*                                                                     stream)
 {
-    LINALG_SCOPE("qr_decomposition/rocm_blas<double>/apply_r");
+    LINALG_SCOPE("qr_decomposition/hip<double>/apply_r");
     const auto lwork = qr_r_lwork<double>(hipsolverDnDgeqrf_bufferSize, rows, columns);
     qr_r(hipsolverDnDgeqrf, rows, columns, A, lda, tau, workspace, workspace_size, stream, lwork);
 }
 template <>
-size_t qr_decomposition<double, linalg_backend::ROCM_BLAS>::workspace_size_q(
+size_t qr_decomposition<double, linalg_backend::HIP>::workspace_size_q(
     linalg_long rows, linalg_long columns)
 {
     const auto lwork = qr_q_lwork<double>(hipsolverDnDorgqr_bufferSize, rows, columns);
     return qr_size<double>(rows, std::min(rows, columns), lwork);
 }
 template <>
-void qr_decomposition<double, linalg_backend::ROCM_BLAS>::apply_q(linalg_long rows,
+void qr_decomposition<double, linalg_backend::HIP>::apply_q(linalg_long rows,
     linalg_long                                                               columns,
     double*                                                                   A,
     linalg_long                                                               lda,
@@ -236,7 +236,7 @@ void qr_decomposition<double, linalg_backend::ROCM_BLAS>::apply_q(linalg_long ro
     size_t                                                                    workspace_size,
     void*                                                                     stream)
 {
-    LINALG_SCOPE("qr_decomposition/rocm_blas<double>/apply_q");
+    LINALG_SCOPE("qr_decomposition/hip<double>/apply_q");
     const auto lwork = qr_q_lwork<double>(hipsolverDnDorgqr_bufferSize, rows, columns);
     qr_q(hipsolverDnDorgqr, rows, columns, A, lda, tau, workspace, workspace_size, stream, lwork);
 }

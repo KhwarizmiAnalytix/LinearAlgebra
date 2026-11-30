@@ -8,7 +8,7 @@
  * devices between two library calls (hipSetDevice) gets that device's own
  * handle instead of silently reusing whichever device's handle happened to
  * be created first. Direct port of cuda_handle.h; see that file for the
- * CUDA_BLAS counterpart.
+ * CUDA counterpart.
  */
 #pragma once
 
@@ -75,7 +75,7 @@ inline hipsolverDnHandle_t hipsolver_handle_for_current_device()
 }
 
 // Both HIP libraries typedef their handles to void*, so these helpers need
-// distinct names rather than overloads. Each ROCM_BLAS operation binds its
+// distinct names rather than overloads. Each HIP operation binds its
 // explicit stream (nullptr = the legacy default stream) before issuing work.
 inline void set_hipblas_stream(hipblasHandle_t handle, hipStream_t stream)
 {

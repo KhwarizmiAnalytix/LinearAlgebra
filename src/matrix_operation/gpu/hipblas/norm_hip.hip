@@ -222,7 +222,7 @@ T matrix_norm_impl(Nrm2Fn nrm2,
 }  // namespace
 
 template <>
-float norm<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
+float norm<float, linalg_backend::HIP>::apply(const float* A,
     linalg_long                                                  rows,
     linalg_long                                                  columns,
     linalg_long                                                  lda,
@@ -243,14 +243,14 @@ float norm<float, linalg_backend::ROCM_BLAS>::apply(const float* A,
 }
 
 template <>
-size_t norm<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t norm<float, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns, norm_type type)
 {
     return matrix_norm_workspace_size_impl<float>(rows, columns, type);
 }
 
 template <>
-double norm<double, linalg_backend::ROCM_BLAS>::apply(const double* A,
+double norm<double, linalg_backend::HIP>::apply(const double* A,
     linalg_long                                                    rows,
     linalg_long                                                    columns,
     linalg_long                                                    lda,
@@ -271,7 +271,7 @@ double norm<double, linalg_backend::ROCM_BLAS>::apply(const double* A,
 }
 
 template <>
-size_t norm<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t norm<double, linalg_backend::HIP>::workspace_size(
     linalg_long rows, linalg_long columns, norm_type type)
 {
     return matrix_norm_workspace_size_impl<double>(rows, columns, type);

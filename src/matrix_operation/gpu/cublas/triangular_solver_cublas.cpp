@@ -9,7 +9,7 @@ namespace linalg
 {
 
 template <>
-void triangular_solver<float, linalg_backend::CUDA_BLAS>::apply(bool upper,
+void triangular_solver<float, linalg_backend::CUDA>::apply(bool upper,
     bool                                                             transpose,
     bool                                                             unit,
     linalg_int                                                       n,
@@ -57,7 +57,7 @@ void triangular_solver<float, linalg_backend::CUDA_BLAS>::apply(bool upper,
 }
 
 template <>
-size_t triangular_solver<float, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t triangular_solver<float, linalg_backend::CUDA>::workspace_size(
     linalg_int n, linalg_int nrhs)
 {
     detail::check_triangular_dimensions(n, nrhs);
@@ -65,7 +65,7 @@ size_t triangular_solver<float, linalg_backend::CUDA_BLAS>::workspace_size(
 }
 
 template <>
-void triangular_solver<double, linalg_backend::CUDA_BLAS>::apply(bool upper,
+void triangular_solver<double, linalg_backend::CUDA>::apply(bool upper,
     bool                                                              transpose,
     bool                                                              unit,
     linalg_int                                                        n,
@@ -113,7 +113,7 @@ void triangular_solver<double, linalg_backend::CUDA_BLAS>::apply(bool upper,
 }
 
 template <>
-size_t triangular_solver<double, linalg_backend::CUDA_BLAS>::workspace_size(
+size_t triangular_solver<double, linalg_backend::CUDA>::workspace_size(
     linalg_int n, linalg_int nrhs)
 {
     detail::check_triangular_dimensions(n, nrhs);

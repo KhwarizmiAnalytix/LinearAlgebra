@@ -1,5 +1,5 @@
 // GPU matrix-operation tests exercising the struct-template API under
-// linalg_backend::CUDA_BLAS or linalg_backend::ROCM_BLAS (whichever GPU
+// linalg_backend::CUDA or linalg_backend::HIP (whichever GPU
 // backend this build enabled — the two are mutually exclusive, see
 // CMakeLists.txt). This file replaces the former linalg::gpu::*
 // free-function tests; the struct API is the only GPU entry point after the
@@ -92,9 +92,9 @@ using linalg_test::dense_matrix;
 // Short alias used throughout to reduce verbosity: whichever GPU backend
 // this build enabled (mutually exclusive, see CMakeLists.txt).
 #if LINALG_HAS_CUBLAS
-constexpr linalg_backend CB = linalg_backend::CUDA_BLAS;
+constexpr linalg_backend CB = linalg_backend::CUDA;
 #else
-constexpr linalg_backend CB = linalg_backend::ROCM_BLAS;
+constexpr linalg_backend CB = linalg_backend::HIP;
 #endif
 
 template <typename> struct GpuTolerance
@@ -574,7 +574,7 @@ TEST(MathGpu, MatrixInversion)
         const auto ws_size = linalg::inversion<double, CB>::workspace_size((linalg_int)n, type);
         device_buffer<unsigned char> dws(ws_size);
 
-        // nullptr pivot: ignored for cuda_blas.
+        // nullptr pivot: ignored for cuda.
         linalg::inversion<double, CB>::apply(
             dA.get(), nullptr, (linalg_int)n, type, dws.get(), ws_size);
         ASSERT_EQ(cudaDeviceSynchronize(), cudaSuccess);
@@ -1339,7 +1339,7 @@ TEST(MathGpu, InputValidation)
 // streams. Does not attempt to assert actual concurrency/overlap (timing-
 // sensitive, unsuited to a correctness test) — the goal is that per-device
 // handle reuse (include/common/cuda_handle.h / hip_handle.h) and the stream
-// parameter threaded through every cuda_blas/hipblas struct entry point do
+// parameter threaded through every cuda/hipblas struct entry point do
 // not deadlock or corrupt either solve's result.
 TEST(MathGpu, StreamParameter)
 {

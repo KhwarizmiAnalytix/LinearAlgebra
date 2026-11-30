@@ -4,14 +4,14 @@
  *
  * The library itself never defaults to a backend: every linalg::*<T, Backend>
  * entry point requires the caller to name linalg_backend::NATIVE,
- * BLAS_LAPACKE, MKL, or CUDA_BLAS explicitly. CPU tests cover every CPU
+ * BLAS_LAPACKE, MKL, or CUDA explicitly. CPU tests cover every CPU
  * backend a given build actually compiled in, so
  * for_each_available_backend() calls its functor once per backend gated on
  * (test-side) the same LINALG_HAS_MKL / LINALG_HAS_BLAS / LINALG_HAS_LAPACKE
  * macros CMakeLists.txt defines. NATIVE is unconditional: the scalar
  * fallback always builds.
  *
- * CUDA_BLAS has a separate device-pointer API and cannot use these host
+ * CUDA has a separate device-pointer API and cannot use these host
  * buffers. TestGpuMatrixOperations.cxx allocates device data and workspace
  * with cudaMalloc and runs when LINALG_ENABLE_CUBLAS is enabled.
  */

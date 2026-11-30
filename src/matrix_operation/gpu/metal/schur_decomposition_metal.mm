@@ -56,12 +56,12 @@ kernel void schur_decomposition(device const float* a [[buffer(0)]],
 }  // namespace
 
 template <>
-void schur_decomposition<float, linalg_backend::METAL_BLAS>::apply(const float* a,
+void schur_decomposition<float, linalg_backend::METAL>::apply(const float* a,
     linalg_int n, linalg_int lda, float* sr, float* si, linalg_int lds,
     float* qr, float* qi, linalg_int ldq, void* workspace, size_t bytes, void* stream)
 {
     LINALG_FUNCTION();
-    detail::check_schur_decomposition<float, linalg_backend::METAL_BLAS>(
+    detail::check_schur_decomposition<float, linalg_backend::METAL>(
         a, n, lda, sr, si, lds, qr, qi, ldq, workspace, bytes);
     @autoreleasepool
     {
@@ -87,7 +87,7 @@ void schur_decomposition<float, linalg_backend::METAL_BLAS>::apply(const float* 
 }
 
 template <>
-size_t schur_decomposition<float, linalg_backend::METAL_BLAS>::workspace_size(linalg_int n)
+size_t schur_decomposition<float, linalg_backend::METAL>::workspace_size(linalg_int n)
 {
     return detail::portable_schur_workspace_size<float>(n);
 }

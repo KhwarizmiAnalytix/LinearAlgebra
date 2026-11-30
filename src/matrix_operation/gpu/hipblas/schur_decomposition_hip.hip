@@ -24,7 +24,7 @@ template <typename T>
 void apply_schur(const T* a, linalg_int n, linalg_int lda, T* sr, T* si, linalg_int lds,
     T* qr, T* qi, linalg_int ldq, void* workspace, size_t bytes, void* stream)
 {
-    detail::check_schur_decomposition<T, linalg_backend::ROCM_BLAS>(
+    detail::check_schur_decomposition<T, linalg_backend::HIP>(
         a, n, lda, sr, si, lds, qr, qi, ldq, workspace, bytes);
     schur_decomposition_kernel<T><<<1, 1, 0, static_cast<hipStream_t>(stream)>>>(a,
         static_cast<int>(n), static_cast<int>(lda), sr, si, static_cast<int>(lds),
@@ -34,7 +34,7 @@ void apply_schur(const T* a, linalg_int n, linalg_int lda, T* sr, T* si, linalg_
 }  // namespace
 
 template <>
-void schur_decomposition<float, linalg_backend::ROCM_BLAS>::apply(const float* a,
+void schur_decomposition<float, linalg_backend::HIP>::apply(const float* a,
     linalg_int n, linalg_int lda, float* sr, float* si, linalg_int lds,
     float* qr, float* qi, linalg_int ldq, void* workspace, size_t bytes, void* stream)
 {
@@ -43,13 +43,13 @@ void schur_decomposition<float, linalg_backend::ROCM_BLAS>::apply(const float* a
 }
 
 template <>
-size_t schur_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size(linalg_int n)
+size_t schur_decomposition<float, linalg_backend::HIP>::workspace_size(linalg_int n)
 {
     return detail::portable_schur_workspace_size<float>(n);
 }
 
 template <>
-void schur_decomposition<double, linalg_backend::ROCM_BLAS>::apply(const double* a,
+void schur_decomposition<double, linalg_backend::HIP>::apply(const double* a,
     linalg_int n, linalg_int lda, double* sr, double* si, linalg_int lds,
     double* qr, double* qi, linalg_int ldq, void* workspace, size_t bytes, void* stream)
 {
@@ -58,7 +58,7 @@ void schur_decomposition<double, linalg_backend::ROCM_BLAS>::apply(const double*
 }
 
 template <>
-size_t schur_decomposition<double, linalg_backend::ROCM_BLAS>::workspace_size(linalg_int n)
+size_t schur_decomposition<double, linalg_backend::HIP>::workspace_size(linalg_int n)
 {
     return detail::portable_schur_workspace_size<double>(n);
 }

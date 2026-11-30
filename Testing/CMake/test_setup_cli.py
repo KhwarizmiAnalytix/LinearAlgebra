@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,22 @@ Flags = next(
     if name.endswith("Flags") and isinstance(value, type)
 )
 cli = setup.cli_helper
+
+
+def workflow_options(text, script="Scripts/setup.py"):
+    """Return the long options each command running script in a workflow uses."""
+    options, continued = [], False
+    for line in text.splitlines():
+        command = line.strip()
+        _, invocation, arguments = command.partition(script)
+        if invocation:
+            command = arguments
+        elif not (continued and command.startswith(("--", '"--'))):
+            continued = False
+            continue
+        continued = True
+        options.extend(re.findall(r'(?:^|\s)"?(--[^\s"]+)', command))
+    return options
 
 
 class SetupCliTests(unittest.TestCase):
@@ -364,6 +381,125 @@ class SetupCliTests(unittest.TestCase):
             ),
         ):
             self.assertEqual(cli.dispatch_bazel(["test", "--target", "//..."], ROOT), 4)
+
+    def configure_definitions(self, arguments):
+        """Return the -D arguments, in order, of a dispatched configure command."""
+        with patch.object(
+            cli.subprocess, "run", return_value=Mock(returncode=0)
+        ) as run:
+            self.assertEqual(self.dispatch([*arguments, "--compiler=default"]), 0)
+        command = run.call_args.args[0]
+        return [argument[2:] for argument in command if argument.startswith("-D")]
+
+    def assert_rejected(self, arguments):
+        with (
+            patch.object(cli.subprocess, "run") as run,
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit) as error,
+        ):
+            self.dispatch(arguments)
+        self.assertEqual(error.exception.code, 2)
+        run.assert_not_called()
+
+    def test_workflow_options_follow_every_continuation_style(self):
+        text = """
+        run: >
+          python3 "Scripts/setup.py" config --generator Ninja
+          --first=ON
+          --second="$VALUE"
+        run: |
+          python Scripts/setup.py config `
+            "--third=$env:VALUE" --fourth=ON `
+          other-tool --ignored
+          --also-ignored
+        """
+        self.assertEqual(
+            workflow_options(text),
+            ["--generator", "--first=ON", "--second=", "--third=$env:VALUE"]
+            + ["--fourth=ON"],
+        )
+
+    def test_workflows_only_use_supported_setup_options(self):
+        for script, bazel in (("setup.py", False), ("setup_bazel.py", True)):
+            words = cli.argument_parser(bazel=bazel).format_help().split()
+            known = {
+                word.strip("[],") for word in words if word.startswith(("--", "[--"))
+            }
+            for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+                text = workflow.read_text(encoding="utf-8")
+                for option in workflow_options(text, f"Scripts/{script}"):
+                    name = option.split("=", 1)[0]
+                    # Dotted legacy flags are validated by parse_args instead.
+                    if "." in name:
+                        continue
+                    with self.subTest(workflow=workflow.name, option=option):
+                        self.assertTrue(name in known, f"not a {script} option")
+
+    def test_ci_configures_every_gpu_backend_through_the_selector(self):
+        text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        selected = {
+            option
+            for option in workflow_options(text)
+            if option.startswith("--gpu-backend=")
+        }
+        for backend in ("cuda", "hip", "metal"):
+            option = f"--gpu-backend={backend}"
+            with self.subTest(backend=backend):
+                self.assertIn(option, selected)
+                self.assertIn(
+                    f"LINALG_GPU_BACKEND={backend}",
+                    self.configure_definitions(["config", option]),
+                )
+
+    def test_removed_gpu_switches_are_rejected(self):
+        for option in ("--cublas=ON", "--rocblas=ON", "--metal=ON"):
+            with self.subTest(option=option):
+                self.assert_rejected(["config", option])
+
+    def test_unknown_gpu_backend_is_rejected(self):
+        self.assert_rejected(["config", "--gpu-backend=opencl"])
+
+    def test_blas_lapacke_token_enables_blas(self):
+        for arguments in (
+            ["config.build.test.blas_lapacke"],
+            ["config", "build", "BLAS_LAPACKE"],
+            ["config_build_blas_lapacke_test"],
+        ):
+            with self.subTest(arguments=arguments):
+                tokens = setup.parse_args(arguments)
+                self.assertIn("blas_lapacke", tokens)
+                cli.validate_legacy(tokens, Flags, cli.argument_parser())
+                values, _ = self.flags(*arguments)
+                self.assertEqual(values["LINALG_ENABLE_BLAS"], "ON")
+        self.assertIn(
+            "LINALG_ENABLE_BLAS=ON", self.configure_definitions(["config.blas_lapacke"])
+        )
+
+    def test_other_tokens_still_split_on_underscores(self):
+        self.assertEqual(
+            setup.parse_args(["config_build.blas_mkl"]),
+            ["config", "build", "blas", "mkl"],
+        )
+
+    def test_malformed_blas_lapacke_tokens_are_rejected(self):
+        for token in ("lapacke", "blas_lapack", "blas_lapackes", "cublas_lapacke"):
+            with self.subTest(token=token):
+                self.assert_rejected([f"config.{token}"])
+
+    def test_blas_lapacke_option_is_an_alias_of_blas(self):
+        for arguments, expected in (
+            (["--blas-lapacke=ON"], "ON"),
+            (["--blas_lapacke=ON"], "ON"),
+            (["--blas=ON"], "ON"),
+            (["--blas-lapacke=OFF", "--blas=ON"], "ON"),
+            (["--blas=ON", "--blas-lapacke=OFF"], "OFF"),
+        ):
+            with self.subTest(arguments=arguments):
+                definitions = self.configure_definitions(["config", *arguments])
+                self.assertEqual(
+                    [d for d in definitions if d.startswith("LINALG_ENABLE_BLAS=")],
+                    [f"LINALG_ENABLE_BLAS={expected}"],
+                )
 
 
 if __name__ == "__main__":

@@ -94,7 +94,7 @@ void multiplication_impl(bool transpose_a,
 }  // namespace
 
 template <>
-void multiplication<float, linalg_backend::METAL_BLAS>::apply(bool transpose_a,
+void multiplication<float, linalg_backend::METAL>::apply(bool transpose_a,
     bool           transpose_b,
     linalg_int     rows,
     linalg_int     columns,
@@ -111,7 +111,7 @@ void multiplication<float, linalg_backend::METAL_BLAS>::apply(bool transpose_a,
     size_t /*workspace_size*/,
     void*          stream)
 {
-    LINALG_SCOPE("multiplication/metal_blas<float>");
+    LINALG_SCOPE("multiplication/metal<float>");
     multiplication_impl(transpose_a,
         transpose_b,
         rows,
@@ -129,7 +129,7 @@ void multiplication<float, linalg_backend::METAL_BLAS>::apply(bool transpose_a,
 }
 
 template <>
-size_t multiplication<float, linalg_backend::METAL_BLAS>::workspace_size(
+size_t multiplication<float, linalg_backend::METAL>::workspace_size(
     linalg_int /*rows*/, linalg_int /*columns*/, linalg_int /*depth*/)
 {
     return 0;

@@ -50,6 +50,14 @@ class BazelLauncherTests(unittest.TestCase):
 
         return patch.object(setup_bazel.shutil, "which", side_effect=resolve)
 
+    def test_blas_lapacke_token_matches_blas(self):
+        for token in ("blas", "blas_lapacke"):
+            with self.subTest(token=token):
+                tokens = setup_bazel.parse_args([f"config.build.{token}"])
+                self.assertIn(token, tokens)
+                configuration = setup_bazel.LinearAlgebraBazelConfiguration(tokens)
+                self.assertTrue(configuration.enable_blas)
+
     def test_cache_and_icecc_use_one_compiler_wrapper(self):
         compiler_dir = self.root / "o'brien tools"
         compiler_dir.mkdir()

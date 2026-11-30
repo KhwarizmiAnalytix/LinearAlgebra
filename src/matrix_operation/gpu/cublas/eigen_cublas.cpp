@@ -145,7 +145,7 @@ size_t sym_eigen_ws_size<double>(linalg_int n)
 }  // namespace
 
 template <>
-bool symmetric_eigen_backend<float, linalg_backend::CUDA_BLAS>::apply(float* eigenvectors,
+bool symmetric_eigen_backend<float, linalg_backend::CUDA>::apply(float* eigenvectors,
     linalg_int                                                                n,
     linalg_int                                                                lda,
     float*                                                                    eigenvalues,
@@ -154,7 +154,7 @@ bool symmetric_eigen_backend<float, linalg_backend::CUDA_BLAS>::apply(float* eig
     size_t                                                                    workspace_size,
     void*                                                                     stream)
 {
-    LINALG_SCOPE("symmetric_eigen/cuda_blas<float>");
+    LINALG_SCOPE("symmetric_eigen/cuda<float>");
     return sym_eigen_impl(cusolverDnSsyevd_bufferSize,
         cusolverDnSsyevd,
         eigenvectors,
@@ -168,7 +168,7 @@ bool symmetric_eigen_backend<float, linalg_backend::CUDA_BLAS>::apply(float* eig
 }
 
 template <>
-bool symmetric_eigen_backend<double, linalg_backend::CUDA_BLAS>::apply(double* eigenvectors,
+bool symmetric_eigen_backend<double, linalg_backend::CUDA>::apply(double* eigenvectors,
     linalg_int                                                                 n,
     linalg_int                                                                 lda,
     double*                                                                    eigenvalues,
@@ -177,7 +177,7 @@ bool symmetric_eigen_backend<double, linalg_backend::CUDA_BLAS>::apply(double* e
     size_t                                                                     workspace_size,
     void*                                                                      stream)
 {
-    LINALG_SCOPE("symmetric_eigen/cuda_blas<double>");
+    LINALG_SCOPE("symmetric_eigen/cuda<double>");
     return sym_eigen_impl(cusolverDnDsyevd_bufferSize,
         cusolverDnDsyevd,
         eigenvectors,
@@ -191,13 +191,13 @@ bool symmetric_eigen_backend<double, linalg_backend::CUDA_BLAS>::apply(double* e
 }
 
 template <>
-size_t symmetric_eigen_backend<float, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int n)
+size_t symmetric_eigen_backend<float, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
     return sym_eigen_ws_size<float>(n);
 }
 
 template <>
-size_t symmetric_eigen_backend<double, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int n)
+size_t symmetric_eigen_backend<double, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
     return sym_eigen_ws_size<double>(n);
 }

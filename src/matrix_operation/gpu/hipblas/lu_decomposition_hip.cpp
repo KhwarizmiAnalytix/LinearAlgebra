@@ -145,7 +145,7 @@ bool lu_apply_impl(BufSizeFn buffer_size,
 }  // namespace
 
 template <>
-bool lu_decomposition<float, linalg_backend::ROCM_BLAS>::apply(float* m,
+bool lu_decomposition<float, linalg_backend::HIP>::apply(float* m,
     linalg_int                                                       lda,
     linalg_int*                                                      pivot,
     void*                                                            workspace,
@@ -153,7 +153,7 @@ bool lu_decomposition<float, linalg_backend::ROCM_BLAS>::apply(float* m,
     int*                                                             info,
     void*                                                            stream)
 {
-    LINALG_SCOPE("lu_decomposition/rocm_blas<float>");
+    LINALG_SCOPE("lu_decomposition/hip<float>");
     return lu_apply_impl(hipsolverDnSgetrf_bufferSize,
         hipsolverDnSgetrf,
         m,
@@ -166,7 +166,7 @@ bool lu_decomposition<float, linalg_backend::ROCM_BLAS>::apply(float* m,
 }
 
 template <>
-bool lu_decomposition<double, linalg_backend::ROCM_BLAS>::apply(double* m,
+bool lu_decomposition<double, linalg_backend::HIP>::apply(double* m,
     linalg_int                                                        lda,
     linalg_int*                                                       pivot,
     void*                                                             workspace,
@@ -174,7 +174,7 @@ bool lu_decomposition<double, linalg_backend::ROCM_BLAS>::apply(double* m,
     int*                                                              info,
     void*                                                             stream)
 {
-    LINALG_SCOPE("lu_decomposition/rocm_blas<double>");
+    LINALG_SCOPE("lu_decomposition/hip<double>");
     return lu_apply_impl(hipsolverDnDgetrf_bufferSize,
         hipsolverDnDgetrf,
         m,
@@ -187,13 +187,13 @@ bool lu_decomposition<double, linalg_backend::ROCM_BLAS>::apply(double* m,
 }
 
 template <>
-size_t lu_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size(linalg_int lda)
+size_t lu_decomposition<float, linalg_backend::HIP>::workspace_size(linalg_int lda)
 {
     return lu_ws_size<float>(lda);
 }
 
 template <>
-size_t lu_decomposition<double, linalg_backend::ROCM_BLAS>::workspace_size(linalg_int lda)
+size_t lu_decomposition<double, linalg_backend::HIP>::workspace_size(linalg_int lda)
 {
     return lu_ws_size<double>(lda);
 }

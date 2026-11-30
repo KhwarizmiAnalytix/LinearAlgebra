@@ -243,6 +243,20 @@ jobs:
       - name: Test
         run: python3 "Scripts/setup.py" test --build-dir . --build-dir build-blas
 
+      - name: BLAS_LAPACKE spellings reach the CMake cache
+        run: |
+          expect_blas() {
+            local expected="$1" directory="$2"
+            grep -x "LINALG_ENABLE_BLAS:[A-Z]*=$expected" "$directory/CMakeCache.txt"
+          }
+          python3 "Scripts/setup.py" config.blas_lapacke --compiler=default --source-dir . --build-dir build-blas-token --generator Ninja
+          expect_blas ON build-blas-token
+          python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-blas-option --generator Ninja --blas-lapacke=ON
+          expect_blas ON build-blas-option
+          # Both options set the same switch, so the last one given wins.
+          python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-blas-last --generator Ninja --blas=ON --blas-lapacke=OFF
+          expect_blas OFF build-blas-last
+
       - name: Explicit Accelerate with OpenBLAS installed (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -346,7 +360,7 @@ jobs:
             mkl: 'ON'
             examples: 'ON'
     env:
-      CUDA_BLAS: ${{ matrix.blas }}
+      CPU_BLAS: ${{ matrix.blas }}
       CUDA_MKL: ${{ matrix.mkl }}
       CUDA_EXAMPLES: ${{ matrix.examples }}
     steps:
@@ -382,9 +396,9 @@ jobs:
         # on-hardware check.
         run: >
           python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-cuda --generator Ninja --build-type=Release
-          --cublas=ON
+          --gpu-backend=cuda
           --lto-mode=off --cxx-standard=20
-          --blas="$CUDA_BLAS" --blas-vendor=OpenBLAS
+          --blas="$CPU_BLAS" --blas-vendor=OpenBLAS
           --mkl="$CUDA_MKL"
           --examples="$CUDA_EXAMPLES"
           --prefix-path=/opt/intel/oneapi/mkl/latest/lib/cmake/mkl
@@ -417,7 +431,7 @@ jobs:
         shell: pwsh
         run: |
           python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-cuda --generator Ninja --build-type=Release `
-            --cublas=ON --cuda-architectures=75 `
+            --gpu-backend=cuda --cuda-architectures=75 `
             --lto-mode=off --cxx-standard=20
           if ($LASTEXITCODE -ne 0) { throw 'CUDA configure failed' }
           python3 "Scripts/setup.py" build --build-dir build-cuda --parallel 4
@@ -483,7 +497,7 @@ jobs:
         # check.
         run: >
           python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-hip --generator Ninja --build-type=Release
-          --rocblas=ON
+          --gpu-backend=hip
           --lto-mode=off --cxx-standard=20
           --blas="$HIP_BLAS" --blas-vendor=OpenBLAS
           --mkl="$HIP_MKL"
@@ -516,7 +530,7 @@ jobs:
         # the hosted runner. Runtime validation needs a Metal-capable host.
         run: >
           python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-metal --generator Ninja --build-type=Release
-          --metal=ON
+          --gpu-backend=metal
           --lto-mode=off --cxx-standard=20
           --build-testing=ON --testing=ON --gtest=ON
       - name: Build
@@ -614,7 +628,7 @@ jobs:
       - name: Configure
         run: >
           python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-gpu --generator Ninja --build-type=Release
-          --cublas=ON --cuda-architectures=native
+          --gpu-backend=cuda --cuda-architectures=native
 
       - name: Build
         run: python3 "Scripts/setup.py" build --build-dir build-gpu --parallel 4
@@ -650,7 +664,7 @@ jobs:
       - name: Configure
         run: >
           python3 "Scripts/setup.py" config --compiler=default --source-dir . --build-dir build-gpu --generator Ninja --build-type=Release
-          --rocblas=ON --hip-architectures=native
+          --gpu-backend=hip --hip-architectures=native
           --prefix-path=/opt/rocm
 
       - name: Build
@@ -741,7 +755,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            mode: fastbuild
+          - os: macos-latest
+            mode: fastbuild
+          # MSVC 19.44 hits an internal compiler error (C1001) on
+          # TestEigenReference.cxx in fastbuild mode. The short output root
+          # keeps Bazel's paths within Windows' limits.
+          - os: windows-2022
+            mode: opt
+            output_root: --output-root=C:/b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -761,7 +785,7 @@ jobs:
         # //:LinearAlgebra), not run as a test suite — CMake's equivalent
         # add_subdirectory(ThirdParty/Logging) likewise builds it with its
         # own testing disabled.
-        run: python3 "Scripts/setup_bazel.py" test --compiler=default --compilation-mode=fastbuild --target=//Testing/...
+        run: python3 "Scripts/setup_bazel.py" test --compiler=default --compilation-mode=${{ matrix.mode }} ${{ matrix.output_root }} --target=//Testing/...
 
   # ---------------------------------------------------------------------------
   # Coverage: gcc/gcov+lcov (Linux), Homebrew LLVM/clang (macOS), MSVC/OpenCppCoverage

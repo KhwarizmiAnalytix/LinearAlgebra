@@ -29,7 +29,7 @@ T trace_impl(const T* A, linalg_int n, linalg_int lda, void* stream)
     }
     if (lda != n)
     {
-        LINALG_THROW("trace<rocm_blas>: requires tightly packed lda (lda == n)");
+        LINALG_THROW("trace<hip>: requires tightly packed lda (lda == n)");
     }
     const auto stream_t = static_cast<hipStream_t>(stream);
     const int  nn       = detail::checked_narrow<int>(n);
@@ -57,18 +57,18 @@ T trace_impl(const T* A, linalg_int n, linalg_int lda, void* stream)
 }  // namespace
 
 template <>
-float trace<float, linalg_backend::ROCM_BLAS>::apply(
+float trace<float, linalg_backend::HIP>::apply(
     const float* A, linalg_int n, linalg_int lda, void* stream)
 {
-    LINALG_SCOPE("trace/rocm_blas<float>");
+    LINALG_SCOPE("trace/hip<float>");
     return trace_impl(A, n, lda, stream);
 }
 
 template <>
-double trace<double, linalg_backend::ROCM_BLAS>::apply(
+double trace<double, linalg_backend::HIP>::apply(
     const double* A, linalg_int n, linalg_int lda, void* stream)
 {
-    LINALG_SCOPE("trace/rocm_blas<double>");
+    LINALG_SCOPE("trace/hip<double>");
     return trace_impl(A, n, lda, stream);
 }
 

@@ -109,7 +109,7 @@ void square_root_impl(const T* a,
 }  // namespace
 
 template <>
-void square_root<float, linalg_backend::CUDA_BLAS>::apply(const float* a,
+void square_root<float, linalg_backend::CUDA>::apply(const float* a,
     linalg_int                                                         n,
     linalg_int                                                         lda,
     float*                                                             result,
@@ -119,17 +119,17 @@ void square_root<float, linalg_backend::CUDA_BLAS>::apply(const float* a,
     void*                                                              stream)
 {
     LINALG_FUNCTION();
-    square_root_impl<float, linalg_backend::CUDA_BLAS>(
+    square_root_impl<float, linalg_backend::CUDA>(
         a, n, lda, result, ldc, workspace, workspace_size, stream);
 }
 
-template <> size_t square_root<float, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int n)
+template <> size_t square_root<float, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
-    return detail::square_root_workspace_size<float, linalg_backend::CUDA_BLAS>(n);
+    return detail::square_root_workspace_size<float, linalg_backend::CUDA>(n);
 }
 
 template <>
-void square_root<double, linalg_backend::CUDA_BLAS>::apply(const double* a,
+void square_root<double, linalg_backend::CUDA>::apply(const double* a,
     linalg_int                                                           n,
     linalg_int                                                           lda,
     double*                                                              result,
@@ -139,13 +139,13 @@ void square_root<double, linalg_backend::CUDA_BLAS>::apply(const double* a,
     void*                                                                stream)
 {
     LINALG_FUNCTION();
-    square_root_impl<double, linalg_backend::CUDA_BLAS>(
+    square_root_impl<double, linalg_backend::CUDA>(
         a, n, lda, result, ldc, workspace, workspace_size, stream);
 }
 
-template <> size_t square_root<double, linalg_backend::CUDA_BLAS>::workspace_size(linalg_int n)
+template <> size_t square_root<double, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
-    return detail::square_root_workspace_size<double, linalg_backend::CUDA_BLAS>(n);
+    return detail::square_root_workspace_size<double, linalg_backend::CUDA>(n);
 }
 
 }  // namespace linalg

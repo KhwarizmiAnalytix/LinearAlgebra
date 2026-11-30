@@ -137,7 +137,7 @@ void cholesky_apply<double>(double* C,
 }  // namespace
 
 template <>
-bool cholesky_decomposition<float, linalg_backend::ROCM_BLAS>::apply(float* C,
+bool cholesky_decomposition<float, linalg_backend::HIP>::apply(float* C,
     linalg_int                                                              lda,
     cholesky_decomposition_enum                                             type,
     void*                                                                   workspace,
@@ -150,14 +150,14 @@ bool cholesky_decomposition<float, linalg_backend::ROCM_BLAS>::apply(float* C,
 }
 
 template <>
-size_t cholesky_decomposition<float, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t cholesky_decomposition<float, linalg_backend::HIP>::workspace_size(
     linalg_int lda, cholesky_decomposition_enum type)
 {
     return cholesky_ws_size<float>(lda, type);
 }
 
 template <>
-bool cholesky_decomposition<double, linalg_backend::ROCM_BLAS>::apply(double* C,
+bool cholesky_decomposition<double, linalg_backend::HIP>::apply(double* C,
     linalg_int                                                                lda,
     cholesky_decomposition_enum                                               type,
     void*                                                                     workspace,
@@ -170,7 +170,7 @@ bool cholesky_decomposition<double, linalg_backend::ROCM_BLAS>::apply(double* C,
 }
 
 template <>
-size_t cholesky_decomposition<double, linalg_backend::ROCM_BLAS>::workspace_size(
+size_t cholesky_decomposition<double, linalg_backend::HIP>::workspace_size(
     linalg_int lda, cholesky_decomposition_enum type)
 {
     return cholesky_ws_size<double>(lda, type);

@@ -6,8 +6,8 @@ XSigmaFlags/XSigmaConfiguration split, coverage-tool integration) scaled down
 to the CMake options this standalone repo actually defines
 (LINALG_ENABLE_*/LINALG_* in CMakeLists.txt) — there is no multi-module
 Library/* tree or --project.* scoping here, just one flat set of flags plus
-LinearAlgebra's own optional MKL / vendor-neutral BLAS-LAPACK / cuBLAS-cuSOLVER /
-hipBLAS-hipSOLVER / Metal Performance Shaders backends.
+LinearAlgebra's own optional MKL / BLAS_LAPACKE / CUDA / HIP /
+Metal backends.
 
 Usage:
     python Scripts/setup.py config.build.test
@@ -427,9 +427,8 @@ class LinearAlgebraFlags:
     Scoped 1:1 to the options CMakeLists.txt actually defines — unlike
     XSigma's XSigmaFlags there is no multi-module fan-out (LinearAlgebra is a
     single flat CMake target) and no --project.* scoping. LinearAlgebra does
-    own optional MKL and vendor-neutral BLAS/LAPACK backends, plus
-    cuBLAS/cuSOLVER, hipBLAS/hipSOLVER, and Metal Performance Shaders GPU
-    backends — all wired through here,
+    own optional MKL and CPU BLAS_LAPACKE backend, plus CUDA, HIP, and
+    Metal GPU backends — all wired through here,
     unlike Logging's single LOGGING_BACKEND selector.
     """
 
@@ -485,9 +484,9 @@ class LinearAlgebraFlags:
             "build the LinearAlgebra test suite (LINALG_ENABLE_TESTING; default ON)",
             "enable GoogleTest for LinearAlgebra (default ON; token disables it)",
             "enable the Intel MKL-backed LAPACKE code paths",
-            "enable a vendor-neutral CBLAS/LAPACKE backend "
+            "enable the CPU BLAS_LAPACKE backend "
             "(OpenBLAS, Accelerate, netlib, ...)",
-            "enable BLIS as the explicit CBLAS/LAPACKE provider "
+            "enable BLIS as the explicit BLAS/LAPACK provider "
             "(pair with AOCL libflame or netlib LAPACKE for factorization ops)",
             "GPU backend: --gpu_backend.none|cuda|hip|metal "
             "(metal requires macOS; default none)",
@@ -582,7 +581,10 @@ class LinearAlgebraFlags:
 
         self.builder_suffix = ""
         for arg in arg_list:
-            if arg == "static":
+            if arg in ("blas", "blas_lapacke"):
+                self.__value["blas"] = self.ON
+                self.builder_suffix += f"_{arg}"
+            elif arg == "static":
                 self.__value["static"] = self.OFF
                 self.builder_suffix += "_static"
             elif arg in sanitizer_list:
@@ -734,7 +736,7 @@ class LinearAlgebraFlags:
 
         if self.__value.get("mkl") == self.ON and self.__value.get("blas") == self.ON:
             print_status(
-                "Both MKL and the vendor-neutral BLAS backend are enabled - "
+                "Both MKL and the CPU BLAS_LAPACKE backend are enabled - "
                 "MKL takes precedence at compile time.",
                 "WARNING",
             )
@@ -742,7 +744,7 @@ class LinearAlgebraFlags:
         if self.__value.get("blas") == self.ON and self.__value.get("blis") == self.ON:
             print_status(
                 "Both blas and blis are enabled - use one or the other. "
-                "blis sets LINALG_ENABLE_BLIS and activates the BLAS backend "
+                "blis sets LINALG_ENABLE_BLIS and activates the BLAS_LAPACKE backend "
                 "automatically; enabling blas alongside it is redundant.",
                 "WARNING",
             )
@@ -1140,7 +1142,8 @@ def parse_args(args):
             processed_args.append(arg)
         else:
             for part in re.split(r"\.|\ ", arg.lower()):
-                processed_args.extend(re.split(r"_", part))
+                # blas_lapacke is one token; every other underscore separates.
+                processed_args.extend(re.split(r"(?<!blas)_|_(?!lapacke)", part))
     return processed_args
 
 
@@ -1161,7 +1164,7 @@ def main():
         print("  Compiler:     Clang (clang/clang++)")
         print(
             "  Backend:      Scalar fallback "
-            "(MKL/BLAS/BLIS/cuBLAS/hipBLAS/MetalBLAS all OFF by default)"
+            "(MKL/BLAS_LAPACKE/CUDA/HIP/METAL all OFF by default)"
         )
         print("=" * 80)
         print("\nUsage examples:")
