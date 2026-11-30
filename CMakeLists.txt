@@ -91,9 +91,7 @@ option(LINALG_ENABLE_BLIS "Enable BLIS as the CBLAS/LAPACKE provider" OFF)
 # same batched_matrix_multiplication symbols (multiplication_batched.h is not
 # backend-templated), so enabling more than one would be a duplicate-symbol
 # link error.
-set(LINALG_GPU_BACKEND "none"
-    CACHE STRING "GPU backend for LinearAlgebra: none, cuda, hip, metal"
-)
+set(LINALG_GPU_BACKEND "none" CACHE STRING "GPU backend for LinearAlgebra: none, cuda, hip, metal")
 set_property(CACHE LINALG_GPU_BACKEND PROPERTY STRINGS none cuda hip metal)
 # The examples and the configuration regression tests still pass the boolean
 # switches that LINALG_GPU_BACKEND replaced. Honor one of them when the
@@ -110,16 +108,13 @@ if(LINALG_ENABLE_METAL)
 endif()
 list(LENGTH _linalg_legacy_gpus _linalg_legacy_gpu_count)
 if(_linalg_legacy_gpu_count GREATER 1)
-    message(
-        FATAL_ERROR
-            "LINALG_ENABLE_CUBLAS, LINALG_ENABLE_ROCBLAS, and LINALG_ENABLE_METAL "
-            "are mutually exclusive"
+    message(FATAL_ERROR "LINALG_ENABLE_CUBLAS, LINALG_ENABLE_ROCBLAS, and LINALG_ENABLE_METAL "
+                        "are mutually exclusive"
     )
 elseif(_linalg_legacy_gpu_count EQUAL 1)
     list(GET _linalg_legacy_gpus 0 _linalg_legacy_gpu)
     if(LINALG_GPU_BACKEND STREQUAL "none")
-        set(LINALG_GPU_BACKEND
-            "${_linalg_legacy_gpu}"
+        set(LINALG_GPU_BACKEND "${_linalg_legacy_gpu}"
             CACHE STRING "GPU backend for LinearAlgebra: none, cuda, hip, metal" FORCE
         )
     elseif(NOT LINALG_GPU_BACKEND STREQUAL "${_linalg_legacy_gpu}")
@@ -134,10 +129,8 @@ unset(_linalg_legacy_gpus)
 unset(_linalg_legacy_gpu_count)
 unset(_linalg_legacy_gpu)
 if(NOT LINALG_GPU_BACKEND MATCHES "^(none|cuda|hip|metal)$")
-    message(
-        FATAL_ERROR
-            "LINALG_GPU_BACKEND must be one of: none, cuda, hip, metal "
-            "(got '${LINALG_GPU_BACKEND}')"
+    message(FATAL_ERROR "LINALG_GPU_BACKEND must be one of: none, cuda, hip, metal "
+                        "(got '${LINALG_GPU_BACKEND}')"
     )
 endif()
 if(LINALG_GPU_BACKEND STREQUAL "metal" AND NOT APPLE)
@@ -579,6 +572,15 @@ endif()
 option(LINALG_USE_SYSTEM_LOGGING "Resolve Logging from an installed config package" OFF)
 include("${LINALG_SOURCE_DIR}/Cmake/LinearAlgebraDependencies.cmake")
 set(_linalg_owns_logging OFF)
+# A host that defines xsigma_add_logging() owns Logging. Ask it first so the
+# nested ThirdParty/Logging copy is never added, whatever order the host adds
+# its dependencies in.
+if(NOT TARGET Logging::Logging AND COMMAND xsigma_add_logging)
+    xsigma_add_logging()
+    if(NOT TARGET Logging::Logging)
+        message(FATAL_ERROR "xsigma_add_logging() did not provide Logging::Logging")
+    endif()
+endif()
 if(NOT TARGET Logging::Logging)
     if(LINALG_USE_SYSTEM_LOGGING)
         find_package(Logging CONFIG REQUIRED)
@@ -638,6 +640,7 @@ if(_linalg_owns_logging
     list(TRANSFORM _linalg_logging_libraries REPLACE "^dbghelp$" "-ldbghelp")
     set_property(TARGET Logging PROPERTY LINK_LIBRARIES "${_linalg_logging_libraries}")
 endif()
+linalg_check_dependency_linkage(Logging::Logging)
 # Keep the in-tree target out of this export set, and link the separately
 # installed Logging package for consumers (including static library users).
 list(APPEND LINALG_DEPENDENCY_LIBS $<BUILD_INTERFACE:Logging::Logging>
@@ -646,6 +649,14 @@ list(APPEND LINALG_DEPENDENCY_LIBS $<BUILD_INTERFACE:Logging::Logging>
 
 # --- Scalars (required complex arithmetic and CPU SIMD) ---
 option(LINALG_USE_SYSTEM_SCALARS "Resolve Scalars from an installed config package" OFF)
+# Same ownership rule as Logging: a host's xsigma_add_scalars() wins over the
+# nested ThirdParty/Scalars copy.
+if(NOT TARGET Scalars::Scalars AND COMMAND xsigma_add_scalars)
+    xsigma_add_scalars()
+    if(NOT TARGET Scalars::Scalars)
+        message(FATAL_ERROR "xsigma_add_scalars() did not provide Scalars::Scalars")
+    endif()
+endif()
 if(NOT TARGET Scalars::Scalars)
     if(LINALG_USE_SYSTEM_SCALARS)
         find_package(Scalars CONFIG REQUIRED)
@@ -688,6 +699,7 @@ if(NOT TARGET Scalars::Scalars)
         linalg_add_scalars()
     endif()
 endif()
+linalg_check_dependency_linkage(Scalars::Scalars)
 list(APPEND LINALG_DEPENDENCY_LIBS $<BUILD_INTERFACE:Scalars::Scalars>
      $<INSTALL_INTERFACE:Scalars::Scalars>
 )
@@ -868,19 +880,18 @@ if(LINALG_ENABLE_BLAS AND MSVC)
 endif()
 target_compile_definitions(
     LinearAlgebra
-    PUBLIC
-        "LINALG_HAS_MKL=$<BOOL:${LINALG_ENABLE_MKL}>"
-        "LINALG_HAS_BLAS=$<BOOL:${LINALG_ENABLE_BLAS}>"
-        "LINALG_HAS_LAPACKE=$<BOOL:${LINALG_BLAS_HAS_LAPACKE}>"
-        "LINALG_HAS_ACCELERATE=$<BOOL:${LINALG_BLAS_USE_ACCELERATE}>"
-        "LINALG_HAS_CUBLAS=$<STREQUAL:${LINALG_GPU_BACKEND},cuda>"
-        "LINALG_HAS_ROCBLAS=$<STREQUAL:${LINALG_GPU_BACKEND},hip>"
-        "LINALG_HAS_METAL=$<STREQUAL:${LINALG_GPU_BACKEND},metal>"
-        "LINALG_HAS_CPUINFO=$<BOOL:${LINALG_HAS_CPUINFO}>"
-        "LINALG_HAS_PROFILER=$<BOOL:${LINALG_HAS_PROFILER}>"
-        "LINALG_HAS_LU_PIVOTING=$<BOOL:${LINALG_LU_PIVOTING}>"
-        "LINALG_HAS_VECTORIZATION=$<NOT:$<STREQUAL:${LINALG_CPU_BACKEND},no>>"
-        "LINALG_HAS_WIN32_WARNINGS=$<BOOL:${LINALG_DISPLAY_WIN32_WARNINGS}>"
+    PUBLIC "LINALG_HAS_MKL=$<BOOL:${LINALG_ENABLE_MKL}>"
+           "LINALG_HAS_BLAS=$<BOOL:${LINALG_ENABLE_BLAS}>"
+           "LINALG_HAS_LAPACKE=$<BOOL:${LINALG_BLAS_HAS_LAPACKE}>"
+           "LINALG_HAS_ACCELERATE=$<BOOL:${LINALG_BLAS_USE_ACCELERATE}>"
+           "LINALG_HAS_CUBLAS=$<STREQUAL:${LINALG_GPU_BACKEND},cuda>"
+           "LINALG_HAS_ROCBLAS=$<STREQUAL:${LINALG_GPU_BACKEND},hip>"
+           "LINALG_HAS_METAL=$<STREQUAL:${LINALG_GPU_BACKEND},metal>"
+           "LINALG_HAS_CPUINFO=$<BOOL:${LINALG_HAS_CPUINFO}>"
+           "LINALG_HAS_PROFILER=$<BOOL:${LINALG_HAS_PROFILER}>"
+           "LINALG_HAS_LU_PIVOTING=$<BOOL:${LINALG_LU_PIVOTING}>"
+           "LINALG_HAS_VECTORIZATION=$<NOT:$<STREQUAL:${LINALG_CPU_BACKEND},no>>"
+           "LINALG_HAS_WIN32_WARNINGS=$<BOOL:${LINALG_DISPLAY_WIN32_WARNINGS}>"
 )
 
 if(LINALG_ENABLE_CLANGTIDY)
