@@ -65,48 +65,46 @@ void apply_schur(const T* a,
 
 template <>
 void schur_decomposition<float, linalg_backend::CUDA>::apply(const float* a,
-    linalg_int                                                                 n,
-    linalg_int                                                                 lda,
-    float*                                                                     sr,
-    float*                                                                     si,
-    linalg_int                                                                 lds,
-    float*                                                                     qr,
-    float*                                                                     qi,
-    linalg_int                                                                 ldq,
-    void*                                                                      workspace,
-    size_t                                                                     bytes,
-    void*                                                                      stream)
+    linalg_int                                                            n,
+    linalg_int                                                            lda,
+    float*                                                                sr,
+    float*                                                                si,
+    linalg_int                                                            lds,
+    float*                                                                qr,
+    float*                                                                qi,
+    linalg_int                                                            ldq,
+    void*                                                                 workspace,
+    size_t                                                                bytes,
+    void*                                                                 stream)
 {
     LINALG_FUNCTION();
     apply_schur(a, n, lda, sr, si, lds, qr, qi, ldq, workspace, bytes, stream);
 }
 
-template <>
-size_t schur_decomposition<float, linalg_backend::CUDA>::workspace_size(linalg_int n)
+template <> size_t schur_decomposition<float, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
     return detail::portable_schur_workspace_size<float>(n);
 }
 
 template <>
 void schur_decomposition<double, linalg_backend::CUDA>::apply(const double* a,
-    linalg_int                                                                   n,
-    linalg_int                                                                   lda,
-    double*                                                                      sr,
-    double*                                                                      si,
-    linalg_int                                                                   lds,
-    double*                                                                      qr,
-    double*                                                                      qi,
-    linalg_int                                                                   ldq,
-    void*                                                                        workspace,
-    size_t                                                                       bytes,
-    void*                                                                        stream)
+    linalg_int                                                              n,
+    linalg_int                                                              lda,
+    double*                                                                 sr,
+    double*                                                                 si,
+    linalg_int                                                              lds,
+    double*                                                                 qr,
+    double*                                                                 qi,
+    linalg_int                                                              ldq,
+    void*                                                                   workspace,
+    size_t                                                                  bytes,
+    void*                                                                   stream)
 {
     LINALG_FUNCTION();
     apply_schur(a, n, lda, sr, si, lds, qr, qi, ldq, workspace, bytes, stream);
 }
 
-template <>
-size_t schur_decomposition<double, linalg_backend::CUDA>::workspace_size(linalg_int n)
+template <> size_t schur_decomposition<double, linalg_backend::CUDA>::workspace_size(linalg_int n)
 {
     return detail::portable_schur_workspace_size<double>(n);
 }

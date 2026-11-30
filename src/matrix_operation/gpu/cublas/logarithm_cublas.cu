@@ -164,13 +164,13 @@ void logarithm_impl(const T* a,
 
 template <>
 void logarithm<float, linalg_backend::CUDA>::apply(const float* a,
-    linalg_int                                                       n,
-    linalg_int                                                       lda,
-    float*                                                           result,
-    linalg_int                                                       ldc,
-    void*                                                            workspace,
-    size_t                                                           workspace_size,
-    void*                                                            stream)
+    linalg_int                                                  n,
+    linalg_int                                                  lda,
+    float*                                                      result,
+    linalg_int                                                  ldc,
+    void*                                                       workspace,
+    size_t                                                      workspace_size,
+    void*                                                       stream)
 {
     LINALG_FUNCTION();
     logarithm_impl<float, linalg_backend::CUDA>(
@@ -185,13 +185,13 @@ template <> size_t logarithm<float, linalg_backend::CUDA>::workspace_size(linalg
 
 template <>
 void logarithm<double, linalg_backend::CUDA>::apply(const double* a,
-    linalg_int                                                         n,
-    linalg_int                                                         lda,
-    double*                                                            result,
-    linalg_int                                                         ldc,
-    void*                                                              workspace,
-    size_t                                                             workspace_size,
-    void*                                                              stream)
+    linalg_int                                                    n,
+    linalg_int                                                    lda,
+    double*                                                       result,
+    linalg_int                                                    ldc,
+    void*                                                         workspace,
+    size_t                                                        workspace_size,
+    void*                                                         stream)
 {
     LINALG_FUNCTION();
     logarithm_impl<double, linalg_backend::CUDA>(

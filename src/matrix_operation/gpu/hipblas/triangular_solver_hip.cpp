@@ -10,16 +10,16 @@ namespace linalg
 
 template <>
 void triangular_solver<float, linalg_backend::HIP>::apply(bool upper,
-    bool                                                             transpose,
-    bool                                                             unit,
-    linalg_int                                                       n,
-    linalg_int                                                       nrhs,
-    const float*                                                     a,
-    linalg_int                                                       lda,
-    const float*                                                     b,
-    linalg_int                                                       ldb,
-    float*                                                           x,
-    linalg_int                                                       ldx,
+    bool                                                       transpose,
+    bool                                                       unit,
+    linalg_int                                                 n,
+    linalg_int                                                 nrhs,
+    const float*                                               a,
+    linalg_int                                                 lda,
+    const float*                                               b,
+    linalg_int                                                 ldb,
+    float*                                                     x,
+    linalg_int                                                 ldx,
     void* /*workspace*/,
     size_t /*workspace_size*/,
     void* stream)
@@ -57,8 +57,7 @@ void triangular_solver<float, linalg_backend::HIP>::apply(bool upper,
 }
 
 template <>
-size_t triangular_solver<float, linalg_backend::HIP>::workspace_size(
-    linalg_int n, linalg_int nrhs)
+size_t triangular_solver<float, linalg_backend::HIP>::workspace_size(linalg_int n, linalg_int nrhs)
 {
     detail::check_triangular_dimensions(n, nrhs);
     return 0;
@@ -66,16 +65,16 @@ size_t triangular_solver<float, linalg_backend::HIP>::workspace_size(
 
 template <>
 void triangular_solver<double, linalg_backend::HIP>::apply(bool upper,
-    bool                                                              transpose,
-    bool                                                              unit,
-    linalg_int                                                        n,
-    linalg_int                                                        nrhs,
-    const double*                                                     a,
-    linalg_int                                                        lda,
-    const double*                                                     b,
-    linalg_int                                                        ldb,
-    double*                                                           x,
-    linalg_int                                                        ldx,
+    bool                                                        transpose,
+    bool                                                        unit,
+    linalg_int                                                  n,
+    linalg_int                                                  nrhs,
+    const double*                                               a,
+    linalg_int                                                  lda,
+    const double*                                               b,
+    linalg_int                                                  ldb,
+    double*                                                     x,
+    linalg_int                                                  ldx,
     void* /*workspace*/,
     size_t /*workspace_size*/,
     void* stream)
@@ -113,8 +112,7 @@ void triangular_solver<double, linalg_backend::HIP>::apply(bool upper,
 }
 
 template <>
-size_t triangular_solver<double, linalg_backend::HIP>::workspace_size(
-    linalg_int n, linalg_int nrhs)
+size_t triangular_solver<double, linalg_backend::HIP>::workspace_size(linalg_int n, linalg_int nrhs)
 {
     detail::check_triangular_dimensions(n, nrhs);
     return 0;

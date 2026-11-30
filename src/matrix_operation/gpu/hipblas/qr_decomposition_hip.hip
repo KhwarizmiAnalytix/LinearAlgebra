@@ -165,13 +165,13 @@ size_t qr_decomposition<float, linalg_backend::HIP>::workspace_size_r(
 }
 template <>
 void qr_decomposition<float, linalg_backend::HIP>::apply_r(linalg_long rows,
-    linalg_long                                                              columns,
-    float*                                                                   A,
-    linalg_long                                                              lda,
-    float*                                                                   tau,
-    void*                                                                    workspace,
-    size_t                                                                   workspace_size,
-    void*                                                                    stream)
+    linalg_long                                                        columns,
+    float*                                                             A,
+    linalg_long                                                        lda,
+    float*                                                             tau,
+    void*                                                              workspace,
+    size_t                                                             workspace_size,
+    void*                                                              stream)
 {
     LINALG_SCOPE("qr_decomposition/hip<float>/apply_r");
     const auto lwork = qr_r_lwork<float>(hipsolverDnSgeqrf_bufferSize, rows, columns);
@@ -186,13 +186,13 @@ size_t qr_decomposition<float, linalg_backend::HIP>::workspace_size_q(
 }
 template <>
 void qr_decomposition<float, linalg_backend::HIP>::apply_q(linalg_long rows,
-    linalg_long                                                              columns,
-    float*                                                                   A,
-    linalg_long                                                              lda,
-    const float*                                                             tau,
-    void*                                                                    workspace,
-    size_t                                                                   workspace_size,
-    void*                                                                    stream)
+    linalg_long                                                        columns,
+    float*                                                             A,
+    linalg_long                                                        lda,
+    const float*                                                       tau,
+    void*                                                              workspace,
+    size_t                                                             workspace_size,
+    void*                                                              stream)
 {
     LINALG_SCOPE("qr_decomposition/hip<float>/apply_q");
     const auto lwork = qr_q_lwork<float>(hipsolverDnSorgqr_bufferSize, rows, columns);
@@ -207,13 +207,13 @@ size_t qr_decomposition<double, linalg_backend::HIP>::workspace_size_r(
 }
 template <>
 void qr_decomposition<double, linalg_backend::HIP>::apply_r(linalg_long rows,
-    linalg_long                                                               columns,
-    double*                                                                   A,
-    linalg_long                                                               lda,
-    double*                                                                   tau,
-    void*                                                                     workspace,
-    size_t                                                                    workspace_size,
-    void*                                                                     stream)
+    linalg_long                                                         columns,
+    double*                                                             A,
+    linalg_long                                                         lda,
+    double*                                                             tau,
+    void*                                                               workspace,
+    size_t                                                              workspace_size,
+    void*                                                               stream)
 {
     LINALG_SCOPE("qr_decomposition/hip<double>/apply_r");
     const auto lwork = qr_r_lwork<double>(hipsolverDnDgeqrf_bufferSize, rows, columns);
@@ -228,13 +228,13 @@ size_t qr_decomposition<double, linalg_backend::HIP>::workspace_size_q(
 }
 template <>
 void qr_decomposition<double, linalg_backend::HIP>::apply_q(linalg_long rows,
-    linalg_long                                                               columns,
-    double*                                                                   A,
-    linalg_long                                                               lda,
-    const double*                                                             tau,
-    void*                                                                     workspace,
-    size_t                                                                    workspace_size,
-    void*                                                                     stream)
+    linalg_long                                                         columns,
+    double*                                                             A,
+    linalg_long                                                         lda,
+    const double*                                                       tau,
+    void*                                                               workspace,
+    size_t                                                              workspace_size,
+    void*                                                               stream)
 {
     LINALG_SCOPE("qr_decomposition/hip<double>/apply_q");
     const auto lwork = qr_q_lwork<double>(hipsolverDnDorgqr_bufferSize, rows, columns);

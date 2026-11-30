@@ -135,12 +135,12 @@ void cholesky_apply<double>(double* C,
 
 template <>
 bool cholesky_decomposition<float, linalg_backend::CUDA>::apply(float* C,
-    linalg_int                                                              lda,
-    cholesky_decomposition_enum                                             type,
-    void*                                                                   workspace,
-    size_t                                                                  workspace_size,
-    int*                                                                    info,
-    void*                                                                   stream)
+    linalg_int                                                         lda,
+    cholesky_decomposition_enum                                        type,
+    void*                                                              workspace,
+    size_t                                                             workspace_size,
+    int*                                                               info,
+    void*                                                              stream)
 {
     cholesky_apply<float>(C, lda, type, workspace, workspace_size, info, stream);
     return true;
@@ -155,12 +155,12 @@ size_t cholesky_decomposition<float, linalg_backend::CUDA>::workspace_size(
 
 template <>
 bool cholesky_decomposition<double, linalg_backend::CUDA>::apply(double* C,
-    linalg_int                                                                lda,
-    cholesky_decomposition_enum                                               type,
-    void*                                                                     workspace,
-    size_t                                                                    workspace_size,
-    int*                                                                      info,
-    void*                                                                     stream)
+    linalg_int                                                           lda,
+    cholesky_decomposition_enum                                          type,
+    void*                                                                workspace,
+    size_t                                                               workspace_size,
+    int*                                                                 info,
+    void*                                                                stream)
 {
     cholesky_apply<double>(C, lda, type, workspace, workspace_size, info, stream);
     return true;

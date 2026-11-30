@@ -110,13 +110,13 @@ void square_root_impl(const T* a,
 
 template <>
 void square_root<float, linalg_backend::CUDA>::apply(const float* a,
-    linalg_int                                                         n,
-    linalg_int                                                         lda,
-    float*                                                             result,
-    linalg_int                                                         ldc,
-    void*                                                              workspace,
-    size_t                                                             workspace_size,
-    void*                                                              stream)
+    linalg_int                                                    n,
+    linalg_int                                                    lda,
+    float*                                                        result,
+    linalg_int                                                    ldc,
+    void*                                                         workspace,
+    size_t                                                        workspace_size,
+    void*                                                         stream)
 {
     LINALG_FUNCTION();
     square_root_impl<float, linalg_backend::CUDA>(
@@ -130,13 +130,13 @@ template <> size_t square_root<float, linalg_backend::CUDA>::workspace_size(lina
 
 template <>
 void square_root<double, linalg_backend::CUDA>::apply(const double* a,
-    linalg_int                                                           n,
-    linalg_int                                                           lda,
-    double*                                                              result,
-    linalg_int                                                           ldc,
-    void*                                                                workspace,
-    size_t                                                               workspace_size,
-    void*                                                                stream)
+    linalg_int                                                      n,
+    linalg_int                                                      lda,
+    double*                                                         result,
+    linalg_int                                                      ldc,
+    void*                                                           workspace,
+    size_t                                                          workspace_size,
+    void*                                                           stream)
 {
     LINALG_FUNCTION();
     square_root_impl<double, linalg_backend::CUDA>(
