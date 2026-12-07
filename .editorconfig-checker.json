@@ -4,12 +4,10 @@
   "IgnoreDefaults": false,
   "Exclude": [
     "^ThirdParty/",
-    "^\\.mkl-x86-env/",
-    "^\\.lintbin/",
     "/third_party/",
     "/bespoke/",
     "^build(_[^/]+)?/",
-    "^build-",
+    "^\\.lintbin/",
     "^\\.git/"
   ],
   "Disable": {

@@ -235,10 +235,12 @@ class LintAdapterTests(unittest.TestCase):
             [sys.executable, "-m", "lint_tool.adapters.grep_linter", *arguments[1:]],
         )
 
-    def test_configuration_runs_every_adapter_through_the_launcher(self):
+    def test_configuration_uses_the_shared_logging_launcher(self):
         text = (ROOT / ".lintrunner.toml").read_text(encoding="utf-8")
         direct = set(re.findall(r"'lint_tool\.adapters\.(\w+)'", text))
         self.assertEqual(direct, {"pip_init"})
+        self.assertIn("lint_tool.launcher", text)
+        self.assertNotIn("Scripts.lint_adapter", text)
 
 
 if __name__ == "__main__":
