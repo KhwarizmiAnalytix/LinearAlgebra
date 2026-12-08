@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # =============================================================================
 # LinearAlgebra — Testing/Profile
 # Profile every matrix operation (CPU native / blas_lapacke / mkl and GPU)

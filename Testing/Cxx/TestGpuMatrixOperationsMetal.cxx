@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // GPU matrix-operation tests exercising the struct-template API under
 // linalg_backend::METAL. Companion to TestGpuMatrixOperations.cxx
 // (CUDA/HIP), but intentionally narrower: METAL is float

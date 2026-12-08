@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 """Compiler options and feature definitions for LinearAlgebra targets."""
 
 # C++ standard for LinearAlgebra — mirrors CMake LINALG_CXX_STANDARD (default: 20)

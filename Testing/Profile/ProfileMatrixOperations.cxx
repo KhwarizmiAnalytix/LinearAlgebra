@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // Profile every matrix operation CPU backend (native, blas_lapacke, mkl) and the
 // GPU backend (cuBLAS/cuSOLVER) using KhwarizmiAnalytix/Profiler instrumentation.
 //

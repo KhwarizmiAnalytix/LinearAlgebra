@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # Compiler SHA256: @_compiler_hash@
 # Icecream SHA256: @_icecc_hash@
 exec '@_icecc_shell@' '@_compiler_shell@' "$@"

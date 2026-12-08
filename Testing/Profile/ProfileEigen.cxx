@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // Profile symmetric_eigen_backend and general_eigen_backend across every
 // available CPU backend (native, blas_lapacke, mkl) using
 // KhwarizmiAnalytix/Profiler instrumentation.

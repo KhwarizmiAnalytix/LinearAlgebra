@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # CMake supplies the real compiler first; the cache uses our Icecream wrapper.
 shift
 exec '@_cache_shell@' '@_wrapper_shell@' "$@"

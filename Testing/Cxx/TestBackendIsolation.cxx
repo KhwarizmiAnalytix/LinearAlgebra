@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 #if LINALG_HAS_BLAS && LINALG_HAS_MKL
 
 #include "src/matrix_operation/cpu/blas/blas_runtime.h"

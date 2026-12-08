@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     message(STATUS "Emscripten: enabling WebAssembly exception handling (-fwasm-exceptions)")
     # Enable exceptions because XSigma and third party code rely on C++ exceptions. Allow C++ to

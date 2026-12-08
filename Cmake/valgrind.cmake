@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 include_guard(DIRECTORY)
 find_program(MEMORYCHECK_COMMAND NAMES valgrind)
 if(NOT MEMORYCHECK_COMMAND)

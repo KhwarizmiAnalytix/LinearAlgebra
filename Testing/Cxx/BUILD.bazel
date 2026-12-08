@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 load("@rules_cc//cc:defs.bzl", "cc_test")
 load("//bazel:linear_algebra.bzl", "linear_algebra_arch_copts", "linear_algebra_copts", "linear_algebra_defines", "linear_algebra_gpu_copts", "linear_algebra_linkopts")
 

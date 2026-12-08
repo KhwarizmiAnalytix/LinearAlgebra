@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // Dedicated numerical tests for linalg::determinant.
 //
 // The current API omits the LU pivot sign and does not square the Cholesky

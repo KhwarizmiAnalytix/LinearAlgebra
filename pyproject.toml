@@ -2,6 +2,7 @@
 name = "linearalgebra"
 version = "1.0.0"
 description = "Dense linear algebra library"
+license = "PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial"
 
 [tool.ruff]
 line-length = 88

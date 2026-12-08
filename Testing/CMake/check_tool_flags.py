@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 """Check every developer-tool switch combination using recording test doubles.
 
 These are CMake integration checks, not claims that clang-tidy, IWYU, codespell,

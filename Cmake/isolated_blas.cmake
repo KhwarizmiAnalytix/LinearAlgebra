@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # Keep the vendor-neutral provider out of the link interface when MKL is linked.
 # A shared provider is required: static archives cannot be opened with dlopen.
 set(_LINALG_ISOLATED_BLAS_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}")

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 """Checks for the launcher that makes lint-tool adapters work on Windows.
 
 The Windows behavior is exercised on every platform through stand-in adapters, so

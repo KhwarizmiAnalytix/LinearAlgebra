@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // Full complex Schur form and unitary vectors, including split-plane output.
 // Each backend receives the same real, dense nonsymmetric matrix.
 #include <cmath>

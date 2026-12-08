@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # This example uses all CPU providers plus whichever single GPU backend is
 # enabled (cuda and hip are mutually exclusive — see CMakeLists.txt) in the
 # same executable.

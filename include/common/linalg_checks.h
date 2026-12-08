@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 /*
  * LinearAlgebra — LINALG_* aliases for the LOGGING_* check/throw macros, so
  * first-party code spells error handling in this project's own macro

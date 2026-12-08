@@ -34,4 +34,5 @@ llvm_ignore_regex = [
 # "unused" to coverage-tool's default ignore list so a backend/compiler combo
 # that happens not to touch ThirdParty/Testing paths (e.g. this module's flat
 # layout) doesn't fail CI over it.
-lcov_ignore_errors = ["mismatch", "negative", "gcov", "unused"]
+# Also ignore GCC/gtest function end-line inconsistencies, as in Logging.
+lcov_ignore_errors = ["mismatch", "negative", "gcov", "inconsistent", "unused"]

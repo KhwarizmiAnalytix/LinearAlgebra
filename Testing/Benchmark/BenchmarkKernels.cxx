@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 // Additional comparisons use identical deterministic row-major inputs and
 // preallocated outputs/workspaces. Input refresh and upfront LU are untimed.
 #include <Eigen/Dense>

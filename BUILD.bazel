@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 # Standalone LinearAlgebra library. Include root is the repository root; public headers live
 # under include/ (e.g. #include "include/matrix_operation/lu_decomposition.h"), implementation
 # files under the mirrored src/ tree (e.g.
