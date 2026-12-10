@@ -5,19 +5,25 @@
 
 import csv
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 RECORDED = ROOT / "results/2026-10-19"
 
 
 class ReportTest(unittest.TestCase):
-    def prepare(self, directory, provider="openblas", include_openblas=False):
+    """Check report generation against recorded benchmark fixtures."""
+
+    def prepare(
+        self,
+        directory: Path,
+        provider: str = "openblas",
+        include_openblas: bool = False,
+    ) -> Path:
         data = directory / "data"
         data.mkdir()
         for name in (
@@ -29,6 +35,7 @@ class ReportTest(unittest.TestCase):
             with (RECORDED / name).open(newline="", encoding="utf-8") as stream:
                 reader = csv.DictReader(stream)
                 fields = reader.fieldnames
+                assert fields is not None, name
                 rows = list(reader)
             if name == "results.csv":
                 converted = []
@@ -54,7 +61,7 @@ class ReportTest(unittest.TestCase):
         (data / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
         return data
 
-    def generate(self, data, output):
+    def generate(self, data: Path, output: Path) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 sys.executable,
@@ -71,7 +78,7 @@ class ReportTest(unittest.TestCase):
             check=False,
         )
 
-    def test_provider_columns_and_charts(self):
+    def test_provider_columns_and_charts(self) -> None:
         for provider, include_openblas in (
             ("openblas", False),
             ("blis", False),
@@ -106,7 +113,7 @@ class ReportTest(unittest.TestCase):
                         all(row["measurement_source"] == "initial" for row in rows)
                     )
 
-    def test_unknown_provider_is_rejected(self):
+    def test_unknown_provider_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             data = self.prepare(directory, "unknown_provider")

@@ -375,7 +375,7 @@ std::vector<std::pair<value_t, value_t>> sorted_spectrum(const eigen_result<valu
 {
     std::vector<std::pair<value_t, value_t>> s;
     s.reserve(r.evals.size());
-for (std::size_t i = 0; i < r.evals.size(); i++)
+    for (std::size_t i = 0; i < r.evals.size(); i++)
     {
         s.emplace_back(r.evals[i], r.ei[i]);
     }

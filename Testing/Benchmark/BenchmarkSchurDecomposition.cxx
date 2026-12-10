@@ -27,11 +27,13 @@ using ComplexMatrix =
 
 template <typename T> std::vector<T> make_matrix(linalg_int n)
 {
-    std::mt19937                      rng(42);
+    std::mt19937                      rng(static_cast<std::mt19937::result_type>(n));
     std::uniform_real_distribution<T> distribution(T(-1), T(1));
     std::vector<T>                    input(static_cast<std::size_t>(n) * n);
     for (auto& value : input)
+    {
         value = distribution(rng);
+    }
     return input;
 }
 

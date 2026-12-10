@@ -9,11 +9,7 @@ Handles the build step (ninja / xcodebuild / msvc) for Scripts/setup.py.
 
 import os
 import subprocess
-
-try:
-    import resource
-except ImportError:  # resource is POSIX-only; unavailable on Windows.
-    resource = None  # type: ignore[assignment]
+from importlib import import_module
 
 
 def _raise_stack_limit() -> None:
@@ -25,24 +21,23 @@ def _raise_stack_limit() -> None:
     segfault. Raising RLIMIT_STACK before spawning the build (inherited by
     ninja's clang child processes) avoids the crash.
     """
-    if resource is None:
-        return
     try:
+        resource = import_module("resource")
         soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
         if hard == resource.RLIM_INFINITY or hard > soft:
             resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))
-    except (ValueError, OSError):
+    except (ImportError, ValueError, OSError):
         pass
 
 
 def get_logical_processor_count() -> int:
     """Get the logical processor count, falling back to one if unavailable."""
     try:
-        import psutil  # type: ignore[import-untyped]
+        psutil = import_module("psutil")
 
         count = psutil.cpu_count(logical=True)
-        if count is not None:
-            return count  # type: ignore[no-any-return]
+        if isinstance(count, int):
+            return count
     except ImportError:
         pass
 

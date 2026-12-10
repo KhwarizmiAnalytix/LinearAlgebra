@@ -22,8 +22,8 @@
 constexpr auto GPU_BACKEND = linalg::linalg_backend::CUDA;
 #elif LINALG_HAS_ROCBLAS
 #include <hip/hip_runtime_api.h>
-using cudaError_t  = hipError_t;
-using cudaStream_t = hipStream_t;
+using cudaError_t          = hipError_t;
+using cudaStream_t         = hipStream_t;
 #define cudaSuccess hipSuccess
 #define cudaMalloc hipMalloc
 #define cudaFree hipFree

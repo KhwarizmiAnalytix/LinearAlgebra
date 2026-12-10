@@ -8,8 +8,9 @@ import csv
 import gzip
 import json
 import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-
+from typing import Any
 
 TITLES = {
     "multiplication_nn": "Multiplication NN",
@@ -38,7 +39,7 @@ TITLES = {
 }
 
 
-def identify(name):
+def identify(name: str) -> tuple[str, str, str, str]:
     template, tail = name.split(">/", 1)
     function, arguments = template.split("<", 1)
     arguments = [part.strip() for part in arguments.split(",")]
@@ -87,11 +88,13 @@ def identify(name):
     return operation, scalar, shape, backend
 
 
-def summarize(directory, baseline=None, charts=True):
+def summarize(
+    directory: Path, baseline: Path | None = None, charts: bool = True
+) -> None:
     """Write aligned results and optional native speedups against a prior run."""
     index = json.loads((directory / "runs.json").read_text())
     metadata = json.loads((directory / "metadata.json").read_text())
-    rows = []
+    rows: list[dict[str, Any]] = []
     failures = []
     for item in index:
         operation, scalar, shape, backend = identify(item["name"])
@@ -131,14 +134,14 @@ def summarize(directory, baseline=None, charts=True):
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    groups = {}
+    groups: dict[tuple[str, str, str], dict[str, dict[str, Any]]] = {}
     backend_names = sorted({row["backend"] for row in rows} - {"native", "eigen"})
     backend_names = ["native", "eigen"] + backend_names
     for row in rows:
         groups.setdefault((row["operation"], row["scalar"], row["shape"]), {})[
             row["backend"]
         ] = row
-    comparisons = []
+    comparisons: list[dict[str, Any]] = []
     for (operation, scalar, shape), backends in groups.items():
         row = {"operation": operation, "scalar": scalar, "shape": shape}
         for backend in backend_names:
@@ -172,17 +175,17 @@ def summarize(directory, baseline=None, charts=True):
     }
     header = " | ".join(labels.get(name, name) + " µs" for name in backend_names)
 
-    def table_header(first):
+    def table_header(first: str) -> list[str]:
         return [
             "| " + first + " | " + header + " | Native / Eigen |",
             "|" + "---|" * (len(first.split(" | ")) + len(backend_names) + 1),
         ]
 
-    def table_row(row, title=False):
+    def table_row(row: Mapping[str, Any], title: bool = False) -> str:
         prefix = (
-            TITLES[row["operation"]] + " | " + row["shape"]
+            f"{TITLES[row['operation']]} | {row['shape']}"
             if title
-            else row["scalar"] + " / " + row["shape"]
+            else f"{row['scalar']} / {row['shape']}"
         )
         values = [row[name + "_us"] for name in backend_names] + [
             row["native_over_eigen"]
@@ -213,18 +216,23 @@ def summarize(directory, baseline=None, charts=True):
         "; ".join(metadata["hardware"]) or metadata["os"],
         "",
         f"Release; CPU backend={cache.get('LINALG_CPU_BACKEND', 'unknown')}; "
-        f"C++{cache.get('LINALG_CXX_STANDARD', 'unknown')}; LTO={cache.get('LINALG_LTO_MODE', 'unknown')}. "
+        f"C++{cache.get('LINALG_CXX_STANDARD', 'unknown')}; "
+        f"LTO={cache.get('LINALG_LTO_MODE', 'unknown')}. "
         "All backends use one thread. Cases run sequentially with three repetitions, "
         "at least 0.1 seconds per repetition. Timings are median CPU microseconds.",
         "",
-        f"**Tests:** {test_count} GoogleTest cases passed. See [test output](tests.log) "
+        f"**Tests:** {test_count} GoogleTest cases passed. See [test "
+        f"output](tests.log) "
         "and [detailed test output](tests-detail.log.gz).",
         "",
-        f"**Benchmarks:** {len(rows)}/{len(index)} cases succeeded; {len(failures)} incomplete. "
+        f"**Benchmarks:** {len(rows)}/{len(index)} cases succeeded; {len(failures)} "
+        f"incomplete. "
         f"{len(comparisons)} operation/scalar/shape combinations.",
         "",
-        "Native / Eigen is native time divided by Eigen time; values above 1 favor Eigen. "
-        "A dash means no result was registered. BLAS/LAPACKE identifies the configured vendor library; "
+        "Native / Eigen is native time divided by Eigen time; values above 1 favor "
+        "Eigen. "
+        "A dash means no result was registered. BLAS/LAPACKE identifies the "
+        "configured vendor library; "
         "norms use the shared CPU implementation for each CPU backend.",
         "",
         "## Largest registered cases",
@@ -281,8 +289,10 @@ def summarize(directory, baseline=None, charts=True):
                 "## Native changes versus baseline",
                 "",
                 f"Baseline: `{baseline.name}`. "
-                "Speedup is baseline time divided by current time. Check both runs' metadata "
-                "for configuration and source differences. Full results: [improvements.csv](improvements.csv).",
+                "Speedup is baseline time divided by current time. Check both runs' "
+                "metadata "
+                "for configuration and source differences. Full results: "
+                "[improvements.csv](improvements.csv).",
                 "",
                 "| Operation | Scalar | Shape | Before µs | After µs | Speedup |",
                 "|---|---|---|---:|---:|---:|",
@@ -301,7 +311,8 @@ def summarize(directory, baseline=None, charts=True):
                         )
                         lines.append(
                             f"| {TITLES[operation]} | {scalar} | {row['shape']} | "
-                            f"{row['before_us']:.3f} | {row['after_us']:.3f} | {row['speedup']:.2f}× |"
+                            f"{row['before_us']:.3f} | {row['after_us']:.3f} | "
+                            f"{row['speedup']:.2f}× |"
                         )
             lines.append("")
     if charts:
@@ -312,7 +323,8 @@ def summarize(directory, baseline=None, charts=True):
         lines += [
             "## Scaling",
             "",
-            "Square inputs; triangular solves fix the number of right-hand sides at 16.",
+            "Square inputs; triangular solves fix the number of right-hand sides "
+            "at 16.",
             "",
             "![Float scaling](scaling-float.png)",
             "",
@@ -323,22 +335,36 @@ def summarize(directory, baseline=None, charts=True):
         "## Measurement details",
         "",
         "- Compiler: `" + metadata["compiler"].splitlines()[0] + "`.",
-        "- Configuration, source hashes, timestamps, and thread settings: [metadata.json](metadata.json).",
-        "- All timings and variation: [timings.csv](timings.csv); aligned results: [comparison.csv](comparison.csv).",
-        "- Commands and outcomes: [runs.json](runs.json); original JSON and logs: [raw/](raw/).",
-        "- Measurement phases and source snapshots are recorded in metadata. When cases are repeated after a final change, their earlier measurements remain in `first-pass/`.",
-        f"- Native LU pivoting: {cache.get('LINALG_LU_PIVOTING', 'unknown')}. Eigen LU uses partial pivoting. "
+        "- Configuration, source hashes, timestamps, and thread settings: "
+        "[metadata.json](metadata.json).",
+        "- All timings and variation: [timings.csv](timings.csv); aligned results: "
+        "[comparison.csv](comparison.csv).",
+        "- Commands and outcomes: [runs.json](runs.json); original JSON and logs: "
+        "[raw/](raw/).",
+        "- Measurement phases and source snapshots are recorded in metadata. When "
+        "cases are repeated after a final change, their earlier measurements remain in "
+        "`first-pass/`.",
+        f"- Native LU pivoting: {cache.get('LINALG_LU_PIVOTING', 'unknown')}. Eigen "
+        f"LU uses partial pivoting. "
         "The common diagonally dominant input avoids swaps.",
-        "- QR includes explicit Q formation. SVD includes thin U and row-major VT; algorithms differ by backend.",
-        "- Input refresh is untimed except for SVD. Outputs and workspaces are preallocated; internal backend allocations and copies remain timed.",
-        "- Factorized solves exclude LU factorization for every backend. Linear solve and inversion include factorization.",
-        "- Triangular solves include copying the right-hand side and use a non-unit diagonal. Transpose is in place for every backend.",
-        "- General eigenpairs use a real-spectrum input distinct from eigenvalues-only cases.",
-        "- Schur uses dense nonsymmetric real inputs, full complex triangular S and unitary Q, "
-        "and split real/imaginary output planes. Eigen input promotion and output splitting are timed. "
+        "- QR includes explicit Q formation. SVD includes thin U and row-major VT; "
+        "algorithms differ by backend.",
+        "- Input refresh is untimed except for SVD. Outputs and workspaces are "
+        "preallocated; internal backend allocations and copies remain timed.",
+        "- Factorized solves exclude LU factorization for every backend. Linear solve "
+        "and inversion include factorization.",
+        "- Triangular solves include copying the right-hand side and use a non-unit "
+        "diagonal. Transpose is in place for every backend.",
+        "- General eigenpairs use a real-spectrum input distinct from eigenvalues-only "
+        "cases.",
+        "- Schur uses dense nonsymmetric real inputs, full complex triangular S and "
+        "unitary Q, "
+        "and split real/imaginary output planes. Eigen input promotion and output "
+        "splitting are timed. "
         "Reconstruction, unitarity, and triangular form are checked before timing. "
         "Native and BLAS/MKL Schur currently share the portable algorithm.",
-        "- Native SVD registrations stop at 128. Results describe these inputs on this host; scheduling and thermal state can affect them.",
+        "- Native SVD registrations stop at 128. Results describe these inputs on this "
+        "host; scheduling and thermal state can affect them.",
         "",
         "## All measurements",
         "",
@@ -358,20 +384,27 @@ def summarize(directory, baseline=None, charts=True):
         ]
         for row in failures:
             lines.append(
-                f"| {row['operation']} | {row['scalar']} | {row['shape']} | {row['backend']} | [{row['status']}]({row['log']}) |"
+                f"| {row['operation']} | {row['scalar']} | {row['shape']} | "
+                f"{row['backend']} | [{row['status']}]({row['log']}) |"
             )
     (directory / "REPORT.md").write_text("\n".join(lines).rstrip() + "\n")
     print(
-        f"Report: {directory / 'REPORT.md'} ({len(rows)} completed, {len(failures)} incomplete)"
+        f"Report: {directory / 'REPORT.md'} ({len(rows)} completed, {len(failures)} "
+        f"incomplete)"
     )
 
 
-def make_charts(directory, rows, backends, labels):
+def make_charts(
+    directory: Path,
+    rows: Sequence[Mapping[str, Any]],
+    backends: Sequence[str],
+    labels: Mapping[str, str],
+) -> None:
     """Export scaling charts for each measured operation and scalar."""
     import matplotlib
+    import matplotlib.pyplot as plt
 
     matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
 
     operations = [
         operation

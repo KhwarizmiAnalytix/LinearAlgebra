@@ -194,6 +194,7 @@ void BM_EigenEigensolver(benchmark::State& state)
     if constexpr (General && ComputeEigenvectors)
     {
         for (std::int64_t i = 0; i < n; ++i)
+        {
             for (std::int64_t j = 0; j < i; ++j)
             {
                 const T ratio    = (T(1) + T(i) / T(n)) / (T(1) + T(j) / T(n));
@@ -201,6 +202,7 @@ void BM_EigenEigensolver(benchmark::State& state)
                 input[i * n + j] = value * ratio;
                 input[j * n + i] = value / ratio;
             }
+        }
     }
     const Eigen::Map<const Matrix> original(input.data(), n, n);
     Matrix                         work = original;
@@ -213,9 +215,13 @@ void BM_EigenEigensolver(benchmark::State& state)
         work = original;
         state.ResumeTiming();
         if constexpr (General)
+        {
             solver.compute(work, ComputeEigenvectors);
+        }
         else
+        {
             solver.compute(work, Eigen::ComputeEigenvectors);
+        }
         if (solver.info() != Eigen::Success)
         {
             state.SkipWithError("Eigen eigensolver failed to converge");

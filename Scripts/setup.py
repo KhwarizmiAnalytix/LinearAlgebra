@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
 
@@ -32,20 +31,24 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import NoReturn, Optional
+from typing import Any, NoReturn, Optional
 
 try:
     import colorama
-    from colorama import Fore, Style
 
     colorama.init()
-except ImportError:  # Windows CLI smoke and some CI jobs skip pip install
-
-    class Fore:
-        BLUE = CYAN = GREEN = YELLOW = RED = WHITE = ""
-
-    class Style:
-        RESET_ALL = ""
+except ImportError:  # Windows CLI smoke and some CI jobs skip pip install.
+    STATUS_COLORS: dict[str, str] = {}
+    DEFAULT_COLOR = RESET_COLOR = ""
+else:
+    STATUS_COLORS = {
+        "INFO": colorama.Fore.BLUE,
+        "SUCCESS": colorama.Fore.GREEN,
+        "ERROR": colorama.Fore.RED,
+        "WARNING": colorama.Fore.YELLOW,
+    }
+    DEFAULT_COLOR = colorama.Fore.WHITE
+    RESET_COLOR = colorama.Style.RESET_ALL
 
 
 from helpers import (
@@ -66,14 +69,14 @@ CXX_STANDARDS = ("20", "23")
 class ErrorLogger:
     """Centralized error logging system for comprehensive error tracking."""
 
-    def __init__(self, log_dir: str = "logs"):
+    def __init__(self, log_dir: str = "logs") -> None:
         self.log_dir = Path(log_dir)
         self.log_dir.mkdir(exist_ok=True)
         self.log_file = (
             self.log_dir
             / f"linearalgebra_build_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
         )
-        self.errors = []
+        self.errors: list[dict[str, str | list[str]]] = []
 
     def log_error(
         self,
@@ -81,7 +84,7 @@ class ErrorLogger:
         error_output: str,
         context: str = "",
         suggestions: Optional[list[str]] = None,
-    ):
+    ) -> None:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.errors.append(
             {
@@ -115,10 +118,10 @@ class ErrorLogger:
 class SummaryReporter:
     """Generate and display summary reports for various analysis tools."""
 
-    def __init__(self):
-        self.reports = {}
+    def __init__(self) -> None:
+        self.reports: dict[str, dict[str, Any]] = {}
 
-    def add_cppcheck_report(self, log_file: str, exit_code: int):
+    def add_cppcheck_report(self, log_file: str, exit_code: int) -> None:
         if not os.path.exists(log_file):
             self.reports["cppcheck"] = {
                 "status": "not_run",
@@ -149,7 +152,7 @@ class SummaryReporter:
                 "message": f"Failed to parse cppcheck results: {e}",
             }
 
-    def add_valgrind_report(self, build_path: str, exit_code: int):
+    def add_valgrind_report(self, build_path: str, exit_code: int) -> None:
         valgrind_logs = glob.glob(
             os.path.join(build_path, "Testing", "Temporary", "MemoryChecker.*.log")
         )
@@ -188,7 +191,7 @@ class SummaryReporter:
                 "message": f"Failed to parse valgrind results: {e}",
             }
 
-    def add_coverage_report(self, build_path: str, exit_code: int):
+    def add_coverage_report(self, build_path: str, exit_code: int) -> None:
         """Parse the coverage-tool JSON report and extract summary metrics."""
         import json
 
@@ -257,7 +260,7 @@ class SummaryReporter:
                 "message": f"Failed to parse coverage results: {e}",
             }
 
-    def display_summary(self):
+    def display_summary(self) -> None:
         if not self.reports:
             return
         print_status("\n" + "=" * 80, "INFO")
@@ -267,7 +270,7 @@ class SummaryReporter:
             self._display_tool_summary(tool, report)
         print_status("=" * 80, "INFO")
 
-    def _display_tool_summary(self, tool: str, report: dict):
+    def _display_tool_summary(self, tool: str, report: dict[str, Any]) -> None:
         tool_name = tool.upper()
         if report["status"] == "not_run":
             print_status(f"{tool_name}: Not executed", "INFO")
@@ -414,14 +417,8 @@ def check_xcode_availability() -> bool:
 
 
 def print_status(message: str, status: str = "INFO", end: str = "\n") -> None:
-    status_colors = {
-        "INFO": Fore.BLUE,
-        "SUCCESS": Fore.GREEN,
-        "ERROR": Fore.RED,
-        "WARNING": Fore.YELLOW,
-    }
-    color = status_colors.get(status, Fore.WHITE)
-    print(f"{color}[{status}]{Style.RESET_ALL} {message}", end=end)
+    color = STATUS_COLORS.get(status, DEFAULT_COLOR)
+    print(f"{color}[{status}]{RESET_COLOR} {message}", end=end)
 
 
 def fail(message: str) -> NoReturn:
@@ -430,11 +427,12 @@ def fail(message: str) -> NoReturn:
     Writes to stderr because cli_helper discards stdout while it translates
     dotted tokens, which would otherwise hide the reason for the exit.
     """
-    print(f"{Fore.RED}[ERROR]{Style.RESET_ALL} {message}", file=sys.stderr)
+    color = STATUS_COLORS.get("ERROR", "")
+    print(f"{color}[ERROR]{RESET_COLOR} {message}", file=sys.stderr)
     sys.exit(1)
 
 
-def debug_print(message):
+def debug_print(message: str) -> None:
     if DEBUG_FLAG:
         print(message)
 
@@ -453,7 +451,7 @@ class LinearAlgebraFlags:
     OFF = "OFF"
     ON = "ON"
 
-    def __init__(self, arg_list):
+    def __init__(self, arg_list: list[str]) -> None:
         self.requested_build_type = next(
             (
                 cli_helper.canonical_build_type(arg)
@@ -468,7 +466,7 @@ class LinearAlgebraFlags:
             self.__fill_option_flags(arg_list)
             self.__validate_flags()
 
-    def __initialize_flags(self):
+    def __initialize_flags(self) -> None:
         self.__key = [
             "static",
             "test",
@@ -502,8 +500,7 @@ class LinearAlgebraFlags:
             "build the LinearAlgebra test suite (LINALG_ENABLE_TESTING; default ON)",
             "enable GoogleTest for LinearAlgebra (default ON; token disables it)",
             "enable the Intel MKL-backed LAPACKE code paths",
-            "enable the CPU BLAS_LAPACKE backend "
-            "(OpenBLAS, Accelerate, netlib, ...)",
+            "enable the CPU BLAS_LAPACKE backend (OpenBLAS, Accelerate, netlib, ...)",
             "enable BLIS as the explicit BLAS/LAPACK provider "
             "(pair with AOCL libflame or netlib LAPACKE for factorization ops)",
             "GPU backend: --gpu_backend.none|cuda|hip|metal "
@@ -532,7 +529,7 @@ class LinearAlgebraFlags:
             "enable Google Benchmark micro-benchmarks (LINALG_ENABLE_BENCHMARK)",
         ]
 
-    def __build_cmake_flag(self):
+    def __build_cmake_flag(self) -> None:
         debug_print("Build cmake flag")
         self.__name = {
             "static": "BUILD_SHARED_LIBS",
@@ -564,12 +561,12 @@ class LinearAlgebraFlags:
             # CMakeLists.txt option consumes it (avoid an unused-var warning).
         }
 
-    def __fill_option_flags(self, arg_list):
+    def __fill_option_flags(self, arg_list: list[str]) -> None:
         debug_print("Fill option flags")
         self.__set_default_flags()
         self.__process_arg_list(arg_list)
 
-    def __set_default_flags(self):
+    def __set_default_flags(self) -> None:
         # Mirrors CMakeLists.txt's option()/set() defaults exactly.
         self.__value = dict.fromkeys(self.__key, self.OFF)
         self.__value.update(
@@ -589,13 +586,13 @@ class LinearAlgebraFlags:
             }
         )
 
-    def __process_arg_list(self, arg_list):
+    def __process_arg_list(self, arg_list: list[str]) -> None:
         sanitizer_list = ["address", "undefined", "thread", "memory", "leak"]
         cache_type_list = ["none", "ccache", "sccache", "buildcache"]
         linker_list = ["default", "mold", "lld", "gold", "lld-link"]
 
         self.builder_suffix = ""
-        self.__selected_backends = {}
+        self.__selected_backends: dict[str, str] = {}
         for arg in arg_list:
             if arg in ("blas", "blas_lapacke"):
                 self.__value["blas"] = self.ON
@@ -678,7 +675,7 @@ class LinearAlgebraFlags:
                 if arg not in ("test", "build"):
                     self.builder_suffix += f"_{arg}"
 
-    def __select_backend(self, kind, value, choices):
+    def __select_backend(self, kind: str, value: str, choices: tuple[str, ...]) -> None:
         """Select the single CPU or GPU backend, rejecting bad or conflicting values."""
         label = f"{kind.upper()} backend"
         if value not in choices:
@@ -694,7 +691,7 @@ class LinearAlgebraFlags:
             self.builder_suffix += f"_{kind}_{value}"
         print_status(f"Setting {label} to {value}", "INFO")
 
-    def __validate_flags(self):
+    def __validate_flags(self) -> None:
         if self.__value.get("gpu_backend") == "metal" and platform.system() != "Darwin":
             fail("LINALG_GPU_BACKEND=metal requires macOS (Metal Performance Shaders).")
 
@@ -757,11 +754,13 @@ class LinearAlgebraFlags:
             )
 
     @staticmethod
-    def find_case_insensitive(element, lst):
+    def find_case_insensitive(element: str, lst: list[str]) -> str | None:
         element_lower = element.lower()
         return next((item for item in lst if element_lower == item.lower()), None)
 
-    def create_cmake_flags(self, cmake_cmd_flags, build_enum, system):
+    def create_cmake_flags(
+        self, cmake_cmd_flags: list[str], build_enum: str, system: str
+    ) -> str:
         debug_print("Create cmake flags")
         del (
             system
@@ -789,29 +788,30 @@ class LinearAlgebraFlags:
         cmake_cmd_flags.append("-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
         return build_type
 
-    def helper(self):
+    def helper(self) -> None:
         for key, description in zip(self.__key, self.__description):
             print(f"{key:<20}{description}")
 
-    def is_coverage(self):
+    def is_coverage(self) -> bool:
         return self.__value["coverage"] == self.ON
 
-    def is_valgrind(self):
+    def is_valgrind(self) -> bool:
         return self.__value["valgrind"] == self.ON
 
-    def is_cppcheck(self):
+    def is_cppcheck(self) -> bool:
         return self.__value["cppcheck"] == self.ON
 
-    def get_sanitizer_type(self):
+    def get_sanitizer_type(self) -> str | None:
         if self.__value.get("sanitizer") == self.ON:
-            return self.__value.get("sanitizer_enum")
+            sanitizer = self.__value.get("sanitizer_enum")
+            return sanitizer if isinstance(sanitizer, str) else None
         return None
 
 
 class LinearAlgebraConfiguration:
     """Drive config, build, test, and coverage from dotted-token CLI args."""
 
-    def __init__(self, args_list):
+    def __init__(self, args_list: list[str]) -> None:
         self.source_path = Path(__file__).resolve().parents[1]
         missing_deps = check_dependencies()
         if missing_deps:
@@ -839,7 +839,7 @@ class LinearAlgebraConfiguration:
         if self.__value["build_enum"] != "Release":
             self.__value["build_folder"] += "_" + self.__value["build_enum"].lower()
 
-    def __initialize_values(self):
+    def __initialize_values(self) -> None:
         default_cxx_compiler = "clang++"
         default_c_compiler = "clang"
         self.__value = {
@@ -859,11 +859,11 @@ class LinearAlgebraConfiguration:
         self.__compiler_user_specified = False
         print(f"================= {self.__value['system']} platform =================")
 
-    def __fill_compilation_flags(self, args_list):
+    def __fill_compilation_flags(self, args_list: list[str]) -> None:
         for arg in args_list:
             self.__process_arg(arg)
 
-    def __process_arg(self, arg):
+    def __process_arg(self, arg: str) -> None:
         if arg == "ninja":
             self.__set_ninja_flags()
         elif arg == "xcode":
@@ -885,14 +885,14 @@ class LinearAlgebraConfiguration:
         elif arg in ["vv", "v"]:
             self.__set_verbose_flags()
 
-    def __set_ninja_flags(self):
+    def __set_ninja_flags(self) -> None:
         self.__value["cmake_generator"] = "Ninja"
         self.__value["builder"] = "ninja"
         self.__value["build_folder"] = (
             f"build_ninja{self.__linalg_flags.builder_suffix}"
         )
 
-    def __set_xcode_flags(self):
+    def __set_xcode_flags(self) -> None:
         if self.__value["system"] == "Darwin" and check_xcode_availability():
             self.__value["cmake_generator"] = "Xcode"
             self.__value["builder"] = "xcodebuild"
@@ -907,20 +907,20 @@ class LinearAlgebraConfiguration:
                 print_status("Xcode generator is only available on macOS", "WARNING")
             self.__set_ninja_flags()
 
-    def __is_clang_compiler(self, arg):
+    def __is_clang_compiler(self, arg: str) -> bool:
         return "clang" in arg and arg not in ["clang-cl", "clangtidy"]
 
-    def __set_clang_compiler(self, arg):
+    def __set_clang_compiler(self, arg: str) -> None:
         self.__value["cmake_c_compiler"] = f"-DCMAKE_C_COMPILER={arg}"
         self.__value["cmake_cxx_compiler"] = (
             f"-DCMAKE_CXX_COMPILER={arg.replace('clang', 'clang++')}"
         )
         self.__compiler_user_specified = True
 
-    def __is_gcc_compiler(self, arg):
+    def __is_gcc_compiler(self, arg: str) -> bool:
         return ("gcc" in arg or "g++" in arg) and arg not in ["cppcheck"]
 
-    def __set_gcc_compiler(self, arg):
+    def __set_gcc_compiler(self, arg: str) -> None:
         if "g++" in arg:
             self.__value["cmake_cxx_compiler"] = f"-DCMAKE_CXX_COMPILER={arg}"
             self.__value["cmake_c_compiler"] = (
@@ -933,13 +933,13 @@ class LinearAlgebraConfiguration:
             )
         self.__compiler_user_specified = True
 
-    def __is_visual_studio(self, arg):
+    def __is_visual_studio(self, arg: str) -> bool:
         return (
             arg in ["vs17", "vs19", "vs22", "vs26"]
             and self.__value["system"] == "Windows"
         )
 
-    def __set_visual_studio(self, arg):
+    def __set_visual_studio(self, arg: str) -> None:
         vs_versions = {
             "vs17": ("Visual Studio 15 2017 Win64", "build_vs17"),
             "vs19": ("Visual Studio 16 2019", "build_vs19"),
@@ -955,16 +955,16 @@ class LinearAlgebraConfiguration:
             self.__value["cmake_cxx_compiler"] = ""
             self.__value["cmake_c_compiler"] = ""
 
-    def __set_verbose_flags(self):
+    def __set_verbose_flags(self) -> None:
         self.__value["arg_cmake_verbose"] = "--loglevel=VERBOSE"
         self.__value["verbosity"] = "-VV"
 
-    def config(self, source_path, build_path):
+    def config(self, source_path: str, build_path: str) -> int | None:
         if self.__value["config"] != "config":
             return 0
         print_status("Configuring build...", "INFO")
         try:
-            cmake_flags = []
+            cmake_flags: list[str] = []
             self.__value["build_enum"] = self.__linalg_flags.create_cmake_flags(
                 cmake_flags, self.__value["build_enum"], self.__value["system"]
             )
@@ -992,8 +992,9 @@ class LinearAlgebraConfiguration:
             self.error_logger.log_error("cmake", str(e), "Configuring the build system")
             print_status(f"Configuration failed: {e}", "ERROR")
             sys.exit(1)
+        return None
 
-    def build(self):
+    def build(self) -> int | None:
         if self.__value["build"] != "build":
             return 0
         print_status("Building project...", "INFO")
@@ -1013,8 +1014,9 @@ class LinearAlgebraConfiguration:
             self.error_logger.log_error("build", str(e), "Building the project")
             print_status(f"Build failed: {e}", "ERROR")
             sys.exit(1)
+        return None
 
-    def cppcheck(self, source_path, build_path):
+    def cppcheck(self, source_path: str, build_path: str) -> int:
         if self.__value["build"] != "build" or not self.__linalg_flags.is_cppcheck():
             return 0
         print_status("Starting static code analysis with cppcheck...", "INFO")
@@ -1051,7 +1053,7 @@ class LinearAlgebraConfiguration:
             print_status(f"Unexpected error during cppcheck execution: {e}", "ERROR")
             return 1
 
-    def test(self, source_path, build_path):
+    def test(self, source_path: str, build_path: str) -> int:
         if self.__value["test"] != "test":
             return 0
         if self.__linalg_flags.is_valgrind():
@@ -1070,7 +1072,7 @@ class LinearAlgebraConfiguration:
             source_path=source_path,
         )
 
-    def coverage(self, source_path, build_path):
+    def coverage(self, source_path: str, build_path: str) -> int:
         if self.__value["build"] != "build" or not self.__linalg_flags.is_coverage():
             return 0
         print_status(
@@ -1101,17 +1103,17 @@ class LinearAlgebraConfiguration:
         print_status("Coverage collection failed", "ERROR")
         return 1
 
-    def __shell_flag(self):
+    def __shell_flag(self) -> bool:
         return False
 
-    def move_to_build_folder(self):
+    def move_to_build_folder(self) -> str:
         build_folder = self.source_path / self.__value["build_folder"]
         build_folder.mkdir(parents=True, exist_ok=True)
         os.chdir(build_folder)
         return str(build_folder)
 
 
-def parse_args(args):
+def parse_args(args: list[str]) -> list[str]:
     """Parse command line arguments, handling dotted-flag notation first."""
     processed_args = []
     for arg in args:
@@ -1157,7 +1159,7 @@ def parse_args(args):
     return processed_args
 
 
-def main():
+def main() -> None:
     """Parse CLI args and drive config/build/test/coverage, or print --help."""
     forwarded = cli_helper.dispatch(
         sys.argv[1:],

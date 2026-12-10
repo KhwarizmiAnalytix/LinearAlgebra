@@ -15,12 +15,16 @@ SOURCE = Path(__file__).resolve().parents[2]
 
 @unittest.skipUnless(shutil.which("cmake"), "CMake is required")
 class GpuBuildTests(unittest.TestCase):
+    """Verify configuration and compiler flags for GPU backends."""
+
     @unittest.skipIf(os.name == "nt", "HIP is supported on Linux only")
-    def test_hip_compiler_architectures_and_host_flags(self):
+    def test_hip_compiler_architectures_and_host_flags(self) -> None:
+        """Verify HIP architecture selection and propagation of host flags."""
         for selection in ("sdk", "explicit", "environment"):
-            with self.subTest(
-                selection=selection
-            ), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(selection=selection),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 work = Path(directory)
                 sdk = work / "rocm"
                 (sdk / "include/hip").mkdir(parents=True)
@@ -56,7 +60,8 @@ function(find_package name)
     foreach(target hip::host hip::device)
       set_property(TARGET ${target} PROPERTY INTERFACE_COMPILE_OPTIONS
         "-x;hip;SHELL:-x hip;$<$<COMPILE_LANGUAGE:CXX>:--offload-arch=gfx906>;-DKEEP")
-      set_property(TARGET ${target} PROPERTY INTERFACE_LINK_OPTIONS "--hip-link;-Wl,keep")
+      set_property(TARGET ${target} PROPERTY INTERFACE_LINK_OPTIONS
+        "--hip-link;-Wl,keep")
     endforeach()
     set(hip_FOUND TRUE PARENT_SCOPE)
     set(hip_VERSION "6.2.1" PARENT_SCOPE)
@@ -109,7 +114,7 @@ endif()
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_cuda_architectures_precede_detection(self):
+    def test_cuda_architectures_precede_detection(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             body = r"""
@@ -132,7 +137,8 @@ macro(enable_language language)
   set(CMAKE_CUDA_RUNTIME_LIBRARY_LINK_OPTIONS_SHARED cudadevrt cudart)
 endmacro()
 include("@SOURCE@/Cmake/cuda.cmake")
-if(NOT CMAKE_CUDA_RUNTIME_LIBRARY_LINK_OPTIONS_SHARED STREQUAL "/sdk/lib/cudadevrt.lib;/sdk/lib/cudart.lib")
+set(expected_runtime "/sdk/lib/cudadevrt.lib;/sdk/lib/cudart.lib")
+if(NOT CMAKE_CUDA_RUNTIME_LIBRARY_LINK_OPTIONS_SHARED STREQUAL expected_runtime)
   message(FATAL_ERROR "CUDA compiler reset the Windows runtime override")
 endif()
 """

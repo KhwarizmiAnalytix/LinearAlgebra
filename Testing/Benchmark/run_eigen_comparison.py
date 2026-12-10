@@ -1,19 +1,20 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
 
-"""Run every registered Eigen/library benchmark sequentially and preserve raw results."""
+"""Run registered Eigen and library benchmarks and preserve raw results."""
 
 import argparse
-from datetime import datetime, timezone
-import hashlib
 import gzip
-import shutil
+import hashlib
 import json
 import os
 import re
-from pathlib import Path
+import shutil
 import subprocess
 import time
+from collections.abc import Sequence
+from datetime import datetime, timezone
+from pathlib import Path
 
 OPERATIONS = (
     "multiplication",
@@ -27,14 +28,20 @@ OPERATIONS = (
 )
 
 
-def capture(command, cwd=None):
+def capture(command: Sequence[str], cwd: Path | None = None) -> str:
     result = subprocess.run(
         command, cwd=cwd, text=True, capture_output=True, check=True
     )
     return result.stdout.strip()
 
 
-def run(build, output, timeout, operations=OPERATIONS, pattern=""):
+def run(
+    build: Path,
+    output: Path,
+    timeout: float,
+    operations: Sequence[str] = OPERATIONS,
+    pattern: str = "",
+) -> int:
     """Run selected cases after checking the build and its unit tests."""
     selected = re.compile(pattern)
     root = Path(__file__).resolve().parents[2]
@@ -120,7 +127,10 @@ def run(build, output, timeout, operations=OPERATIONS, pattern=""):
             for key in ("DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH")
             if key in env
         },
-        "method": "Sequential cases; registered minimum 0.1 seconds and three repetitions; medians of CPU time.",
+        "method": (
+            "Sequential cases; registered minimum 0.1 seconds and three repetitions; "
+            "medians of CPU time."
+        ),
         "source_sha256": {
             str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(
@@ -147,7 +157,7 @@ def run(build, output, timeout, operations=OPERATIONS, pattern=""):
                 "--benchmark_out=" + str(destination),
                 "--benchmark_out_format=json",
             ]
-            item = {
+            item: dict[str, str | int | float | list[str]] = {
                 "operation": operation,
                 "name": name,
                 "command": command,
@@ -176,18 +186,20 @@ def run(build, output, timeout, operations=OPERATIONS, pattern=""):
                             if row.get("error_occurred")
                         ]
             except subprocess.TimeoutExpired as error:
-                stdout, stderr = error.stdout or b"", error.stderr or b""
+                stdout: str | bytes = error.stdout or b""
+                stderr: str | bytes = error.stderr or b""
                 if isinstance(stdout, bytes):
                     stdout = stdout.decode(errors="replace")
                 if isinstance(stderr, bytes):
                     stderr = stderr.decode(errors="replace")
                 (raw / f"{stem}.log").write_text(stdout + stderr)
                 item["status"] = "timeout"
-            item["elapsed_seconds"] = round(time.monotonic() - started, 3)
+            elapsed = round(time.monotonic() - started, 3)
+            item["elapsed_seconds"] = elapsed
             index.append(item)
             (output / "runs.json").write_text(json.dumps(index, indent=2) + "\n")
             print(
-                f"  {number:3}/{len(names)} {item['status']:7} {item['elapsed_seconds']:6.2f}s {name}",
+                f"  {number:3}/{len(names)} {item['status']:7} {elapsed:6.2f}s {name}",
                 flush=True,
             )
     metadata["finished_utc"] = datetime.now(timezone.utc).isoformat()

@@ -35,8 +35,12 @@ void test_qr(std::size_t rows, std::size_t columns, std::size_t padding = 0, boo
     dense_matrix<T> A(rows, columns + padding);
     A.fill(sentinel);
     for (std::size_t i = 0; i < rows; ++i)
+    {
         for (std::size_t j = 0; j < columns; ++j)
+        {
             A(i, j) = zero ? T(0) : static_cast<T>(20. * rand() / RAND_MAX - 10.);
+        }
+    }
     const auto                 original = A;
     std::vector<T>             tau(k);
     std::vector<unsigned char> r_scratch(QR::workspace_size_r(rows, columns));
@@ -45,8 +49,12 @@ void test_qr(std::size_t rows, std::size_t columns, std::size_t padding = 0, boo
     // The client chooses to save R before Q formation overwrites the packed matrix.
     dense_matrix<T> R(k, columns);
     for (std::size_t i = 0; i < k; ++i)
+    {
         for (std::size_t j = i; j < columns; ++j)
+        {
             R(i, j) = A(i, j);
+        }
+    }
     const auto packed    = A;
     const auto saved_tau = tau;
 
@@ -61,8 +69,12 @@ void test_qr(std::size_t rows, std::size_t columns, std::size_t padding = 0, boo
         r_scratch.data(),
         r_scratch.size());
     for (std::size_t i = 0; i < k; ++i)
+    {
         for (std::size_t j = i; j < columns; ++j)
+        {
             EXPECT_EQ(r_only(i, j), R(i, j));
+        }
+    }
 
     // Only packed A and tau carry state; factorization scratch may be discarded.
     std::fill(r_scratch.begin(), r_scratch.end(), 0xff);
@@ -72,31 +84,43 @@ void test_qr(std::size_t rows, std::size_t columns, std::size_t padding = 0, boo
 
     T max_error = 0;
     for (std::size_t i = 0; i < rows; ++i)
+    {
         for (std::size_t j = 0; j < columns; ++j)
         {
             T sum = 0;
             for (std::size_t c = 0; c < k; ++c)
+            {
                 sum += A(i, c) * R(c, j);
+            }
             max_error = std::max(max_error, static_cast<T>(std::fabs(original(i, j) - sum)));
         }
+    }
     EXPECT_LT(max_error, static_cast<T>(QRTolerance<T>::tolerance));
 
     T max_orth_error = 0;
     for (std::size_t i = 0; i < k; ++i)
+    {
         for (std::size_t j = 0; j < k; ++j)
         {
             T sum = 0;
             for (std::size_t r = 0; r < rows; ++r)
+            {
                 sum += A(r, i) * A(r, j);
+            }
             const T expected = i == j ? T(1) : T(0);
             max_orth_error   = std::max(max_orth_error, static_cast<T>(std::fabs(sum - expected)));
         }
+    }
     EXPECT_LT(max_orth_error, static_cast<T>(QRTolerance<T>::tolerance));
 
     // Q formation touches only the first k columns; padded strides stay intact.
     for (std::size_t i = 0; i < rows; ++i)
+    {
         for (std::size_t j = k; j < A.cols(); ++j)
+        {
             EXPECT_EQ(A(i, j), packed(i, j));
+        }
+    }
 }
 }  // namespace
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Run the shared Logging lint policy (checks configuration before linting)."""
 
 from __future__ import annotations

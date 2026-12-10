@@ -18,12 +18,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
     "lint_adapter", ROOT / "Scripts/lint_adapter.py"
 )
+assert SPEC is not None and SPEC.loader is not None
 lint_adapter = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(lint_adapter)
 
@@ -50,7 +52,9 @@ for match in re.finditer(r"(?m)^(.*?):(\\d+): (.*)\\s(\\[.*\\])$", output.decode
 
 
 class LintAdapterTests(unittest.TestCase):
-    def setUp(self):
+    """Check the lint adapter’s tool discovery and invocation contracts."""
+
+    def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve() / "repository"
@@ -66,12 +70,12 @@ class LintAdapterTests(unittest.TestCase):
         self.addCleanup(environment.stop)
         self.modules = modules
 
-    def git(self, *arguments):
+    def git(self, *arguments: str) -> None:
         subprocess.run(
             ["git", *arguments], cwd=self.root, check=True, capture_output=True
         )
 
-    def add(self, name, content, *, track=True):
+    def add(self, name: str, content: bytes, *, track: bool = True) -> Path:
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
@@ -79,7 +83,9 @@ class LintAdapterTests(unittest.TestCase):
             self.git("add", name)
         return path
 
-    def run_adapter(self, name, source, *files):
+    def run_adapter(
+        self, name: str, source: str, *files: str | Path
+    ) -> tuple[int, list[dict[str, Any]]]:
         """Run a stand-in adapter on files and return (status, messages)."""
         (self.modules / f"{name}.py").write_text(source, encoding="utf-8")
         listing = self.modules / "paths.txt"
@@ -90,7 +96,7 @@ class LintAdapterTests(unittest.TestCase):
         lines = output.getvalue().splitlines()
         return status, [json.loads(line) for line in lines]
 
-    def test_verbatim_prefixes_are_removed(self):
+    def test_verbatim_prefixes_are_removed(self) -> None:
         for path, expected in (
             ("\\\\?\\C:\\a b\\c.h", "C:\\a b\\c.h"),
             ("//?/C:/a/c.h", "C:/a/c.h"),
@@ -100,7 +106,7 @@ class LintAdapterTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(lint_adapter.plain_path(path), expected)
 
-    def test_content_adapters_see_lf_and_fixes_keep_crlf(self):
+    def test_content_adapters_see_lf_and_fixes_keep_crlf(self) -> None:
         path = self.add("src/a.cpp", b"one\r\ntwo\r\n")
         _, [message] = self.run_adapter("newlines_linter", CONTENT_STAND_IN, path)
         self.assertEqual(message["description"], repr(b"one\ntwo\n"))
@@ -108,30 +114,30 @@ class LintAdapterTests(unittest.TestCase):
         self.assertEqual(message["replacement"], "one\r\ntwo\r\nend\r\n")
         self.assertEqual(path.read_bytes(), b"one\r\ntwo\r\n")
 
-    def test_lf_files_keep_lf(self):
+    def test_lf_files_keep_lf(self) -> None:
         path = self.add("a.txt", b"one\n")
         _, [message] = self.run_adapter("newlines_linter", CONTENT_STAND_IN, path)
         self.assertEqual(message["replacement"], "one\nend\n")
 
-    def test_untracked_files_are_treated_as_git_would_add_them(self):
+    def test_untracked_files_are_treated_as_git_would_add_them(self) -> None:
         path = self.add("new.txt", b"one\r\n", track=False)
         _, [message] = self.run_adapter("newlines_linter", CONTENT_STAND_IN, path)
         self.assertEqual(message["description"], repr(b"one\n"))
 
-    def test_committed_crlf_is_still_reported(self):
+    def test_committed_crlf_is_still_reported(self) -> None:
         self.git("config", "core.autocrlf", "false")
         path = self.add("a.txt", b"one\r\n")
         self.git("config", "core.autocrlf", "true")
         _, [message] = self.run_adapter("newlines_linter", CONTENT_STAND_IN, path)
         self.assertEqual(message["description"], repr(b"one\r\n"))
 
-    def test_crlf_is_reported_when_git_would_commit_it(self):
+    def test_crlf_is_reported_when_git_would_commit_it(self) -> None:
         self.git("config", "core.autocrlf", "false")
         path = self.add("new.txt", b"one\r\n", track=False)
         _, [message] = self.run_adapter("newlines_linter", CONTENT_STAND_IN, path)
         self.assertEqual(message["description"], repr(b"one\r\n"))
 
-    def test_attributes_override_autocrlf(self):
+    def test_attributes_override_autocrlf(self) -> None:
         self.add(".gitattributes", b"*.raw -text\n*.lf text eol=lf\n")
         raw = self.add("a.raw", b"one\r\n")
         self.git("config", "core.autocrlf", "false")
@@ -140,11 +146,11 @@ class LintAdapterTests(unittest.TestCase):
         seen = {Path(m["path"]).name: m["description"] for m in messages}
         self.assertEqual(seen, {"a.raw": repr(b"one\r\n"), "a.lf": repr(b"one\n")})
 
-    def test_binary_content_is_never_converted(self):
+    def test_binary_content_is_never_converted(self) -> None:
         content = b"\0binary\r\n"
         self.assertEqual(lint_adapter.committed_bytes(content, True), content)
 
-    def test_messages_name_the_path_lintrunner_gave(self):
+    def test_messages_name_the_path_lintrunner_gave(self) -> None:
         path = self.add("docs/a b.md", b"x\r\n")
         given = f"\\\\?\\{path}" if os.name == "nt" else str(path)
         _, [message] = self.run_adapter("newlines_linter", CONTENT_STAND_IN, given)
@@ -152,18 +158,18 @@ class LintAdapterTests(unittest.TestCase):
         self.assertIsNone(message["line"], "lintrunner rejects line -1")
         self.assertEqual(message["utf8"], 1)
 
-    def test_content_adapters_find_root_configuration(self):
+    def test_content_adapters_find_root_configuration(self) -> None:
         self.add(".clang-format", b"BasedOnStyle: LLVM\n")
         path = self.add("a.cpp", b"int a;\n")
         _, [message] = self.run_adapter("clangformat_linter", CONTENT_STAND_IN, path)
         self.assertTrue(message["has_config"])
 
-    def test_other_adapters_see_the_files_in_place(self):
+    def test_other_adapters_see_the_files_in_place(self) -> None:
         path = self.add("a.py", b"one\r\n")
         _, [message] = self.run_adapter("gha_linter", CONTENT_STAND_IN, path)
         self.assertEqual(message["description"], repr(b"one\r\n"))
 
-    def test_crlf_tool_output_does_not_hide_findings(self):
+    def test_crlf_tool_output_does_not_hide_findings(self) -> None:
         path = self.add("a.py", b"x\n")
         # Control: without the launcher's help this pattern loses the finding.
         _, missed = self.run_adapter("gha_linter", PARSING_STAND_IN, path)
@@ -172,14 +178,14 @@ class LintAdapterTests(unittest.TestCase):
         self.assertEqual((message["path"], message["line"]), (str(path), 3))
         self.assertEqual(message["name"], "[code]")
 
-    def test_executable_bit_comes_from_the_index(self):
+    def test_executable_bit_comes_from_the_index(self) -> None:
         plain = self.add("Scripts/plain.py", b"x\n")
         marked = self.add("Scripts/marked.py", b"x\n")
         self.git("update-index", "--chmod=+x", "Scripts/marked.py")
         _, messages = self.run_adapter("exec_linter", CONTENT_STAND_IN, plain, marked)
         self.assertEqual([m["path"] for m in messages], [str(marked)])
 
-    def test_header_filters_accept_both_separators(self):
+    def test_header_filters_accept_both_separators(self) -> None:
         root = "C:\\work\\my-repo"
         argument = f"--header-filter=^{re.escape(root)}/(include|src)/.*"
         pattern = lint_adapter.portable_filter(argument).partition("=")[2]
@@ -193,14 +199,14 @@ class LintAdapterTests(unittest.TestCase):
                 self.assertEqual(bool(re.search(pattern, path)), expected)
         self.assertEqual(lint_adapter.portable_filter("-p=a/b"), "-p=a/b")
 
-    def test_fixes_that_change_nothing_are_dropped(self):
+    def test_fixes_that_change_nothing_are_dropped(self) -> None:
         path = self.add("a.py", b"x\n")
         source = CONTENT_STAND_IN.replace(' + "end\\n"', "")
         self.assertNotEqual(source, CONTENT_STAND_IN)
         _, messages = self.run_adapter("gha_linter", source, path)
         self.assertEqual(messages, [])
 
-    def test_long_file_lists_fit_on_a_command_line(self):
+    def test_long_file_lists_fit_on_a_command_line(self) -> None:
         files = [f"directory/file_{index:05}.cpp" for index in range(3000)]
         batches = lint_adapter.batches(files)
         self.assertEqual([file for batch in batches for file in batch], files)
@@ -208,14 +214,14 @@ class LintAdapterTests(unittest.TestCase):
             self.assertLess(len(subprocess.list2cmdline(batch)), 32767)
         self.assertEqual(lint_adapter.batches([]), [])
 
-    def test_failures_are_propagated(self):
+    def test_failures_are_propagated(self) -> None:
         path = self.add("a.txt", b"x\n")
         status, _ = self.run_adapter(
             "gha_linter", "import sys\nsys.exit(3)\n", str(path)
         )
         self.assertEqual(status, 3)
 
-    def test_binaries_resolve_to_installed_programs(self):
+    def test_binaries_resolve_to_installed_programs(self) -> None:
         with patch.object(lint_adapter, "find_binary", return_value="C:/x/tool.exe"):
             for option, expected in (
                 ("--binary=.lintbin/clang-format", "--binary=C:/x/tool.exe"),
@@ -228,7 +234,7 @@ class LintAdapterTests(unittest.TestCase):
                     self.assertEqual(actual, expected)
 
     @unittest.skipIf(os.name == "nt", "Other platforms run adapters unchanged")
-    def test_other_platforms_replace_the_process_unchanged(self):
+    def test_other_platforms_replace_the_process_unchanged(self) -> None:
         arguments = ["grep_linter", "--pattern=x", "--", "@paths"]
         execute = patch.object(lint_adapter.os, "execv", side_effect=SystemExit)
         with execute as execv, self.assertRaises(SystemExit):
@@ -238,7 +244,7 @@ class LintAdapterTests(unittest.TestCase):
             [sys.executable, "-m", "lint_tool.adapters.grep_linter", *arguments[1:]],
         )
 
-    def test_configuration_uses_the_shared_logging_launcher(self):
+    def test_configuration_uses_the_shared_logging_launcher(self) -> None:
         text = (ROOT / ".lintrunner.toml").read_text(encoding="utf-8")
         direct = set(re.findall(r"'lint_tool\.adapters\.(\w+)'", text))
         self.assertEqual(direct, {"pip_init"})

@@ -203,13 +203,21 @@ void BM_EigenMultiplication(benchmark::State& state)
     for (auto _ : state)
     {
         if constexpr (TransposeA && TransposeB)
+        {
             output.noalias() = lhs.transpose() * rhs.transpose();
+        }
         else if constexpr (TransposeA)
+        {
             output.noalias() = lhs.transpose() * rhs;
+        }
         else if constexpr (TransposeB)
+        {
             output.noalias() = lhs * rhs.transpose();
+        }
         else
+        {
             output.noalias() = lhs * rhs;
+        }
         benchmark::DoNotOptimize(output.data());
         benchmark::ClobberMemory();
     }

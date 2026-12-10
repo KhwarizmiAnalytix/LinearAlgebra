@@ -1,9 +1,9 @@
 [submodule "ThirdParty/googletest"]
-    path = ThirdParty/googletest
-    url = https://github.com/google/googletest.git
+	path = ThirdParty/googletest
+	url = https://github.com/google/googletest.git
 [submodule "ThirdParty/Logging"]
-    path = ThirdParty/Logging
-    url = https://github.com/KhwarizmiAnalytix/Logging.git
+	path = ThirdParty/Logging
+	url = https://github.com/KhwarizmiAnalytix/Logging.git
 [submodule "ThirdParty/benchmark"]
 	path = ThirdParty/benchmark
 	url = https://github.com/google/benchmark.git

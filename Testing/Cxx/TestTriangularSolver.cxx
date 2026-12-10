@@ -36,12 +36,12 @@ template <typename T, linalg::linalg_backend Backend> void solver_cases()
             SCOPED_TRACE(upper);
             SCOPED_TRACE(transpose);
             SCOPED_TRACE(unit);
-            // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): exercise owning copy
-            // semantics and reference counts, not aliasing.
-            const auto     original_a = a, original_b = b;
-            const auto     bytes = Solver::workspace_size(n, nrhs);
-            std::vector<T> scratch((bytes + sizeof(T) - 1) / sizeof(T) + 8, T(-123));
-            std::vector<T> result(n * ldx, T(-123));
+            // Snapshot the inputs independently to verify that apply leaves them intact.
+            const std::vector<T> original_a(a.begin(), a.end());
+            const std::vector<T> original_b(b.begin(), b.end());
+            const auto           bytes = Solver::workspace_size(n, nrhs);
+            std::vector<T>       scratch((bytes + sizeof(T) - 1) / sizeof(T) + 8, T(-123));
+            std::vector<T>       result(n * ldx, T(-123));
             Solver::apply(upper,
                 transpose,
                 unit,

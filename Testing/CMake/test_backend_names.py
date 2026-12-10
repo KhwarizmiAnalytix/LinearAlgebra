@@ -28,7 +28,7 @@ int main()
 """
 
 
-def find_compiler():
+def find_compiler() -> str | None:
     """Return the compiler from CXX, or a default one when CXX is unset."""
     requested = os.environ.get("CXX")
     if requested:
@@ -38,7 +38,7 @@ def find_compiler():
             raise RuntimeError(f"CXX compiler {requested!r} was not found")
         return compiler
     candidates = ("c++", "clang++", "g++")
-    return next(filter(None, map(shutil.which, candidates)), None)
+    return next((path for name in candidates if (path := shutil.which(name))), None)
 
 
 COMPILER = find_compiler()
@@ -49,8 +49,9 @@ IS_MSVC_STYLE = DRIVER in ("cl", "clang-cl")
 
 @unittest.skipUnless(COMPILER, "A C++ compiler is required")
 class BackendNameTests(unittest.TestCase):
-    def compile(self, name, *flags):
+    def compile(self, name: str, *flags: str) -> tuple[bool, str]:
         """Compile one caller and return (succeeded, diagnostics)."""
+        assert COMPILER is not None
         if IS_MSVC_STYLE:
             command = [COMPILER, "/nologo", "/Zs", "/std:c++20", "/W4", f"/I{ROOT}"]
         else:
@@ -68,17 +69,17 @@ class BackendNameTests(unittest.TestCase):
             )
         return result.returncode == 0, result.stdout + result.stderr
 
-    def warnings_as_errors(self):
+    def warnings_as_errors(self) -> list[str]:
         return ["/WX"] if IS_MSVC_STYLE else ["-Werror"]
 
-    def test_current_names_compile_without_warnings(self):
+    def test_current_names_compile_without_warnings(self) -> None:
         for name in NAMES:
             with self.subTest(name=name):
                 succeeded, output = self.compile(name, *self.warnings_as_errors())
                 self.assertTrue(succeeded, output)
 
     @unittest.skipUnless(IS_CL, "/sdl is specific to cl")
-    def test_sdl_accepts_current_names(self):
+    def test_sdl_accepts_current_names(self) -> None:
         for name in NAMES:
             with self.subTest(name=name):
                 succeeded, output = self.compile(name, "/sdl")

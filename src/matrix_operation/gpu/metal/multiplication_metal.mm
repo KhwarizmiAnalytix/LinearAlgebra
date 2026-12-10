@@ -6,11 +6,11 @@
 #import <Metal/Metal.h>
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 
-#include "include/matrix_operation/multiplication.h"
-#include "include/common/metal_handle.h"
 #include "include/common/linalg_checks.h"
 #include "include/common/linalg_profiler.h"
+#include "include/common/metal_handle.h"
 #include "include/common/narrow.h"
+#include "include/matrix_operation/multiplication.h"
 
 namespace linalg
 {
@@ -22,19 +22,19 @@ namespace
 // natively row-major (rowBytes is the stride between consecutive rows), so
 // a/b/c map onto MPSMatrixDescriptor directly with no relabeling trick.
 void multiplication_impl(bool transpose_a,
-    bool        transpose_b,
-    linalg_int  rows,
-    linalg_int  columns,
-    linalg_int  depth,
-    float       alpha,
-    const float* a,
-    linalg_int  lda,
-    const float* b,
-    linalg_int  ldb,
-    float       beta,
-    float*      c,
-    linalg_int  ldc,
-    void*       stream)
+    bool                      transpose_b,
+    linalg_int                rows,
+    linalg_int                columns,
+    linalg_int                depth,
+    float                     alpha,
+    const float*              a,
+    linalg_int                lda,
+    const float*              b,
+    linalg_int                ldb,
+    float                     beta,
+    float*                    c,
+    linalg_int                ldc,
+    void*                     stream)
 {
     LINALG_CHECK(a != nullptr && b != nullptr && c != nullptr,
         "multiplication: a, b, and c must not be null");
@@ -57,21 +57,21 @@ void multiplication_impl(bool transpose_a,
         id<MTLBuffer> buf_c = detail::metal_buffer_from_pointer(
             c, sizeof(float) * static_cast<size_t>(ldc) * static_cast<size_t>(rows));
 
-        MPSMatrixDescriptor* desc_a =
-            [MPSMatrixDescriptor matrixDescriptorWithRows:a_rows
-                                                    columns:a_cols
-                                                   rowBytes:static_cast<NSUInteger>(lda) * sizeof(float)
-                                                   dataType:MPSDataTypeFloat32];
-        MPSMatrixDescriptor* desc_b =
-            [MPSMatrixDescriptor matrixDescriptorWithRows:b_rows
-                                                    columns:b_cols
-                                                   rowBytes:static_cast<NSUInteger>(ldb) * sizeof(float)
-                                                   dataType:MPSDataTypeFloat32];
-        MPSMatrixDescriptor* desc_c =
-            [MPSMatrixDescriptor matrixDescriptorWithRows:static_cast<NSUInteger>(rows)
-                                                    columns:static_cast<NSUInteger>(columns)
-                                                   rowBytes:static_cast<NSUInteger>(ldc) * sizeof(float)
-                                                   dataType:MPSDataTypeFloat32];
+        MPSMatrixDescriptor* desc_a = [MPSMatrixDescriptor
+            matrixDescriptorWithRows:a_rows
+                             columns:a_cols
+                            rowBytes:static_cast<NSUInteger>(lda) * sizeof(float)
+                            dataType:MPSDataTypeFloat32];
+        MPSMatrixDescriptor* desc_b = [MPSMatrixDescriptor
+            matrixDescriptorWithRows:b_rows
+                             columns:b_cols
+                            rowBytes:static_cast<NSUInteger>(ldb) * sizeof(float)
+                            dataType:MPSDataTypeFloat32];
+        MPSMatrixDescriptor* desc_c = [MPSMatrixDescriptor
+            matrixDescriptorWithRows:static_cast<NSUInteger>(rows)
+                             columns:static_cast<NSUInteger>(columns)
+                            rowBytes:static_cast<NSUInteger>(ldc) * sizeof(float)
+                            dataType:MPSDataTypeFloat32];
 
         MPSMatrix* mat_a = [[MPSMatrix alloc] initWithBuffer:buf_a descriptor:desc_a];
         MPSMatrix* mat_b = [[MPSMatrix alloc] initWithBuffer:buf_b descriptor:desc_b];
@@ -87,9 +87,12 @@ void multiplication_impl(bool transpose_a,
                                                       alpha:static_cast<double>(alpha)
                                                        beta:static_cast<double>(beta)];
 
-        id<MTLCommandQueue>  queue        = detail::metal_queue_from_stream(stream);
-        id<MTLCommandBuffer> command_buf  = [queue commandBuffer];
-        [gemm encodeToCommandBuffer:command_buf leftMatrix:mat_a rightMatrix:mat_b resultMatrix:mat_c];
+        id<MTLCommandQueue>  queue       = detail::metal_queue_from_stream(stream);
+        id<MTLCommandBuffer> command_buf = [queue commandBuffer];
+        [gemm encodeToCommandBuffer:command_buf
+                         leftMatrix:mat_a
+                        rightMatrix:mat_b
+                       resultMatrix:mat_c];
         detail::metal_commit_and_wait(command_buf);
     }
 }
@@ -98,21 +101,21 @@ void multiplication_impl(bool transpose_a,
 
 template <>
 void multiplication<float, linalg_backend::METAL>::apply(bool transpose_a,
-    bool           transpose_b,
-    linalg_int     rows,
-    linalg_int     columns,
-    linalg_int     depth,
-    float          alpha,
-    const float*   a,
-    linalg_int     lda,
-    const float*   b,
-    linalg_int     ldb,
-    float          beta,
-    float*         c,
-    linalg_int     ldc,
+    bool                                                      transpose_b,
+    linalg_int                                                rows,
+    linalg_int                                                columns,
+    linalg_int                                                depth,
+    float                                                     alpha,
+    const float*                                              a,
+    linalg_int                                                lda,
+    const float*                                              b,
+    linalg_int                                                ldb,
+    float                                                     beta,
+    float*                                                    c,
+    linalg_int                                                ldc,
     void* /*workspace*/,
     size_t /*workspace_size*/,
-    void*          stream)
+    void* stream)
 {
     LINALG_SCOPE("multiplication/metal<float>");
     multiplication_impl(transpose_a,

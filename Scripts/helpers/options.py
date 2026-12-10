@@ -3,7 +3,18 @@
 
 """Supported, documented setup options. Arbitrary build-tool flags are rejected."""
 
-OPTIONS = [
+from typing import NotRequired, TypedDict
+
+
+class SetupOption(TypedDict):
+    name: str
+    cache: str
+    kind: str
+    aliases: NotRequired[list[str]]
+    choices: NotRequired[list[str]]
+
+
+OPTIONS: list[SetupOption] = [
     {"name": "blas-vendor", "cache": "BLA_VENDOR", "kind": "string"},
     {"name": "shared", "cache": "BUILD_SHARED_LIBS", "kind": "bool"},
     {"name": "build-testing", "cache": "BUILD_TESTING", "kind": "bool"},

@@ -5,12 +5,12 @@
 
 #import <Metal/Metal.h>
 
-#include "include/matrix_operation/transpose.h"
-#include "include/common/metal_handle.h"
-#include "include/common/metal_workspace.h"
 #include "include/common/linalg_checks.h"
 #include "include/common/linalg_profiler.h"
+#include "include/common/metal_handle.h"
+#include "include/common/metal_workspace.h"
 #include "include/common/narrow.h"
+#include "include/matrix_operation/transpose.h"
 
 namespace linalg
 {
@@ -47,11 +47,11 @@ id<MTLComputePipelineState> transpose_pipeline()
     {
         @autoreleasepool
         {
-            NSError* error  = nil;
+            NSError*       error = nil;
             id<MTLLibrary> library =
                 [detail::metal_device() newLibraryWithSource:@(kTransposeSource)
-                                                       options:nil
-                                                         error:&error];
+                                                     options:nil
+                                                       error:&error];
             LINALG_CHECK(library != nil, "metal: compiling transpose kernel failed");
             id<MTLFunction> function = [library newFunctionWithName:@"linalg_transpose_f32"];
             LINALG_CHECK(function != nil, "metal: transpose kernel function not found");
@@ -71,8 +71,12 @@ size_t transpose_workspace_size_impl(linalg_long rows, linalg_long columns)
     return arena.total_size();
 }
 
-void transpose_impl(
-    linalg_long rows, linalg_long columns, float* m, void* workspace, size_t workspace_size, void* stream)
+void transpose_impl(linalg_long rows,
+    linalg_long                 columns,
+    float*                      m,
+    void*                       workspace,
+    size_t                      workspace_size,
+    void*                       stream)
 {
     LINALG_CHECK(m != nullptr, "transpose: m must not be null");
     LINALG_CHECK(rows != 0 && columns != 0, "transpose: rows and columns must be positive");
@@ -83,9 +87,10 @@ void transpose_impl(
 
     @autoreleasepool
     {
-        const auto r = detail::checked_narrow<uint32_t>(rows);
-        const auto c = detail::checked_narrow<uint32_t>(columns);
-        const size_t bytes = sizeof(float) * static_cast<size_t>(rows) * static_cast<size_t>(columns);
+        const auto   r = detail::checked_narrow<uint32_t>(rows);
+        const auto   c = detail::checked_narrow<uint32_t>(columns);
+        const size_t bytes =
+            sizeof(float) * static_cast<size_t>(rows) * static_cast<size_t>(columns);
 
         id<MTLBuffer> buf_m       = detail::metal_buffer_from_pointer(m, bytes);
         id<MTLBuffer> buf_scratch = detail::metal_buffer_from_pointer(scratch, bytes);
@@ -99,12 +104,15 @@ void transpose_impl(
         [encoder setBuffer:buf_scratch offset:0 atIndex:1];
         [encoder setBytes:&r length:sizeof(r) atIndex:2];
         [encoder setBytes:&c length:sizeof(c) atIndex:3];
-        [encoder dispatchThreads:MTLSizeMake(c, r, 1)
-            threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
+        [encoder dispatchThreads:MTLSizeMake(c, r, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
         [encoder endEncoding];
 
         id<MTLBlitCommandEncoder> blit = [command_buf blitCommandEncoder];
-        [blit copyFromBuffer:buf_scratch sourceOffset:0 toBuffer:buf_m destinationOffset:0 size:bytes];
+        [blit copyFromBuffer:buf_scratch
+                 sourceOffset:0
+                     toBuffer:buf_m
+            destinationOffset:0
+                         size:bytes];
         [blit endEncoding];
 
         detail::metal_commit_and_wait(command_buf);
@@ -115,11 +123,11 @@ void transpose_impl(
 
 template <>
 void transpose<float, linalg_backend::METAL>::apply(linalg_long rows,
-    linalg_long  columns,
-    float*       m,
-    void*        workspace,
-    size_t       workspace_size,
-    void*        stream)
+    linalg_long                                                 columns,
+    float*                                                      m,
+    void*                                                       workspace,
+    size_t                                                      workspace_size,
+    void*                                                       stream)
 {
     LINALG_SCOPE("transpose/metal<float>");
     transpose_impl(rows, columns, m, workspace, workspace_size, stream);

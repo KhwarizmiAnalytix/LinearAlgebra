@@ -10,7 +10,8 @@
 
 namespace
 {
-// NOLINTNEXTLINE(performance-enum-size): preserve the vendor API enum representation in this runtime test double.
+// Preserve the vendor API enum representation in this runtime test double.
+// NOLINTNEXTLINE(performance-enum-size)
 enum class signed_code : int
 {
     failure = -7

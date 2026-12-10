@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 SOURCE = Path(__file__).resolve().parents[2]
 
@@ -21,8 +22,12 @@ SOURCE = Path(__file__).resolve().parents[2]
 class ToolFlagChecks(unittest.TestCase):
     """Keep option wiring independent of analyzer findings and optional accounts."""
 
+    temporary: ClassVar[tempfile.TemporaryDirectory[str]]
+    work: ClassVar[Path]
+    tool: ClassVar[Path]
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.temporary = tempfile.TemporaryDirectory(prefix="linalg tool flags ")
         cls.work = Path(cls.temporary.name)
         recorder = cls.work / "recorder"
@@ -30,7 +35,8 @@ class ToolFlagChecks(unittest.TestCase):
         (recorder / "CMakeLists.txt").write_text(
             "cmake_minimum_required(VERSION 3.24)\n"
             "project(RecordingTool LANGUAGES CXX)\n"
-            f'add_executable(record-tool "{SOURCE.as_posix()}/Testing/CMake/record_tool.cpp")\n',
+            f'add_executable(record-tool "{SOURCE.as_posix()}/Testing/CMake/'
+            f'record_tool.cpp")\n',
             encoding="utf-8",
         )
         build = recorder / "build"
@@ -46,10 +52,12 @@ class ToolFlagChecks(unittest.TestCase):
         cls.tool = build / ("record-tool.exe" if os.name == "nt" else "record-tool")
 
     @classmethod
-    def tearDownClass(cls):
+    def tearDownClass(cls) -> None:
         cls.temporary.cleanup()
 
-    def configure(self, name, body, error=None):
+    def configure(
+        self, name: str, body: str, error: str | None = None
+    ) -> tuple[Path, dict[str, str]]:
         source = self.work / name
         source.mkdir(exist_ok=True)
         build = source / "build"
@@ -77,7 +85,7 @@ class ToolFlagChecks(unittest.TestCase):
             self.assertEqual(result.returncode, 0, output)
         return build, env
 
-    def root(self, flags="", profiler=False):
+    def root(self, flags: str = "", profiler: bool = False) -> str:
         return (
             "add_library(Logging::Logging INTERFACE IMPORTED GLOBAL)\n"
             "set(BUILD_TESTING OFF)\nset(LINALG_ENABLE_TESTING OFF)\n"
@@ -92,7 +100,7 @@ class ToolFlagChecks(unittest.TestCase):
             + f'add_subdirectory("{SOURCE.as_posix()}" linalg)\n'
         )
 
-    def test_every_analyzer_switch_combination(self):
+    def test_every_analyzer_switch_combination(self) -> None:
         keys = ("CLANGTIDY", "FIX", "IWYU", "SPELL")
         for values in itertools.product(("OFF", "ON"), repeat=len(keys)):
             with self.subTest(flags=dict(zip(keys, values))):
@@ -116,8 +124,10 @@ class ToolFlagChecks(unittest.TestCase):
                         )
                 body = self.root(body)
                 body += (
-                    'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int main() { return 0; }")\n'
-                    'add_executable(tool_probe "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp")\n'
+                    'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int main() { '
+                    'return 0; }")\n'
+                    'add_executable(tool_probe "${CMAKE_CURRENT_BINARY_DIR}/'
+                    'probe.cpp")\n'
                 )
                 if flags["CLANGTIDY"] == "ON":
                     body += (
@@ -158,7 +168,7 @@ class ToolFlagChecks(unittest.TestCase):
                     flags["SPELL"] == "ON",
                 )
 
-    def test_profiling_dependency_contract(self):
+    def test_profiling_dependency_contract(self) -> None:
         for enabled, available in itertools.product((False, True), repeat=2):
             with self.subTest(enabled=enabled, available=available):
                 option = "ON" if enabled else "OFF"
@@ -177,15 +187,17 @@ class ToolFlagChecks(unittest.TestCase):
                         body + self.profiling_contract(enabled),
                     )
 
-    def profiling_contract(self, enabled):
+    def profiling_contract(self, enabled: bool) -> str:
         option = "ON" if enabled else "OFF"
         condition = "NOT " if enabled else ""
         return (
-            "foreach(profile IN ITEMS profile_linalg_matrix_operations profile_linalg_eigen)\n"
+            "foreach(profile IN ITEMS profile_linalg_matrix_operations "
+            "profile_linalg_eigen)\n"
             f"if({condition}TARGET ${{profile}})\n"
             'message(FATAL_ERROR "Profiling target does not match option")\n'
             "endif()\nendforeach()\n"
-            "get_target_property(definitions LinearAlgebra INTERFACE_COMPILE_DEFINITIONS)\n"
+            "get_target_property(definitions LinearAlgebra "
+            "INTERFACE_COMPILE_DEFINITIONS)\n"
             f'if(NOT "LINALG_HAS_PROFILER=$<BOOL:{option}>" IN_LIST definitions)\n'
             'message(FATAL_ERROR "Profiler instrumentation does not match option")\n'
             "endif()\n"
@@ -194,13 +206,15 @@ class ToolFlagChecks(unittest.TestCase):
             'message(FATAL_ERROR "Profiler linkage does not match option")\n'
             "endif()\n"
             'file(READ "${LINALG_BINARY_DIR}/LinearAlgebraConfig.cmake" config)\n'
-            f'string(FIND "${{config}}" "set(LinearAlgebra_HAS_PROFILER {option})" capability)\n'
+            f'string(FIND "${{config}}" "set(LinearAlgebra_HAS_PROFILER {option})" '
+            f"capability)\n"
             "if(capability EQUAL -1)\n"
-            'message(FATAL_ERROR "Exported Profiler capability does not match option")\n'
+            'message(FATAL_ERROR "Exported Profiler capability does not match '
+            'option")\n'
             "endif()\n"
         )
 
-    def test_profiling_discovery_and_reconfigure(self):
+    def test_profiling_discovery_and_reconfigure(self) -> None:
         package = self.work / "profiler-package"
         package.mkdir()
         (package / "ProfilerConfig.cmake").write_text(
@@ -225,7 +239,7 @@ class ToolFlagChecks(unittest.TestCase):
                     )
                 self.configure("profiler-reconfigure", body)
 
-    def test_examples_require_all_vendor_backends(self):
+    def test_examples_require_all_vendor_backends(self) -> None:
         self.configure(
             "invalid-examples",
             self.root("set(LINALG_BUILD_EXAMPLES ON)\n"),
@@ -236,14 +250,14 @@ class ToolFlagChecks(unittest.TestCase):
         os.name == "nt" and os.environ.get("CXX", "").lower() in ("cl", "cl.exe"),
         "Native MSVC compiler contract",
     )
-    def test_native_msvc_rejects_sanitizers(self):
+    def test_native_msvc_rejects_sanitizers(self) -> None:
         self.configure(
             "invalid-msvc-sanitizer",
             self.root("set(LINALG_ENABLE_SANITIZER ON)\n"),
             error="sanitizers require GCC or Clang",
         )
 
-    def test_unsupported_lto_combinations(self):
+    def test_unsupported_lto_combinations(self) -> None:
         base = (
             'include("${LINALG_SOURCE_DIR}/Cmake/lto.cmake")\n'
             'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int value;")\n'

@@ -9,7 +9,36 @@ import json
 import math
 import random
 import re
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TypedDict
+
+FlagValues = dict[str, str]
+FlagDomains = dict[str, tuple[str, ...]]
+FlagPair = tuple[tuple[str, str], tuple[str, str]]
+
+
+class Case(TypedDict):
+    platform: str
+    flags: FlagValues
+
+
+class Job(TypedDict):
+    os: str
+    platform: str
+    cc: str
+    cxx: str
+    shard: str
+    case_ids: list[str]
+
+
+class Manifest(TypedDict):
+    mode: str
+    inventory: dict[str, str]
+    platforms: dict[str, dict[str, int | None | FlagDomains]]
+    cases: dict[str, Case]
+    matrix: dict[str, list[Job]]
+
 
 BOOL = ("OFF", "ON")
 PLATFORMS = {
@@ -53,33 +82,42 @@ PLATFORMS = {
 # than ordinary CPU builds. Inventory validation prevents new switches silently
 # falling outside either the pairwise matrix or an explicit regression suite.
 FOCUSED = {
-    "LINALG_ENABLE_MKL": "ci.yml: cmake-mkl and cmake-mkl-windows (native and combined BLAS)",
-    "LINALG_GPU_BACKEND": "ci.yml: cuda-compile, cuda-windows, hip-compile, and metal-compile; GPU runtime remains gated",
-    "LINALG_CUDA_ARCHITECTURES": "ci.yml: cuda-compile and cuda-windows; SM list exercised per-job alongside LINALG_GPU_BACKEND=cuda",
-    "LINALG_HIP_ARCHITECTURES": "ci.yml: hip-compile; gfxXXX list exercised per-job alongside LINALG_GPU_BACKEND=hip",
+    "LINALG_ENABLE_MKL": "ci.yml: MKL jobs with and without BLAS",
+    "LINALG_GPU_BACKEND": (
+        "ci.yml: cuda-compile, cuda-windows, hip-compile, and metal-compile; GPU "
+        "runtime remains gated"
+    ),
+    "LINALG_CUDA_ARCHITECTURES": (
+        "ci.yml: cuda-compile and cuda-windows; SM list exercised per-job alongside "
+        "LINALG_GPU_BACKEND=cuda"
+    ),
+    "LINALG_HIP_ARCHITECTURES": (
+        "ci.yml: hip-compile; gfxXXX list exercised per-job alongside "
+        "LINALG_GPU_BACKEND=hip"
+    ),
     "LINALG_BUILD_EXAMPLES": "ci.yml: CUDA/HIP + MKL + OpenBLAS example compilation",
-    "LINALG_ENABLE_PROFILING": "check_tool_flags.py: available/missing Profiler target contracts",
-    "LINALG_ENABLE_CLANGTIDY": "check_tool_flags.py: all developer-tool switch combinations",
-    "LINALG_ENABLE_FIX": "check_tool_flags.py: recorded fix arguments, without rewriting sources",
-    "LINALG_ENABLE_IWYU": "check_tool_flags.py: all developer-tool switch combinations",
-    "LINALG_ENABLE_SPELL": "check_tool_flags.py: all developer-tool switch combinations",
-    "LINALG_ENABLE_VALGRIND": "ci.yml: Linux memcheck; dashboard/timeout contracts on all platforms",
+    "LINALG_ENABLE_PROFILING": "check_tool_flags.py: Profiler discovery",
+    "LINALG_ENABLE_CLANGTIDY": "check_tool_flags.py: analyzer combinations",
+    "LINALG_ENABLE_FIX": "check_tool_flags.py: recorded fix arguments",
+    "LINALG_ENABLE_IWYU": "check_tool_flags.py: analyzer combinations",
+    "LINALG_ENABLE_SPELL": "check_tool_flags.py: analyzer combinations",
+    "LINALG_ENABLE_VALGRIND": "ci.yml: Linux memcheck and portable timeout checks",
 }
 
 
-def domains(platform):
+def domains(platform: str) -> FlagDomains:
     """Return meaningful values available on one hosted toolchain."""
     spec = PLATFORMS[platform]
     windows = platform.startswith("windows")
     macos = platform.startswith("macos")
-    sanitizers = ("address", "undefined", "address,undefined")
+    sanitizers: tuple[str, ...] = ("address", "undefined", "address,undefined")
     if not windows and not macos:
         sanitizers += ("thread", "leak")
         if spec["kind"] == "clang":
             sanitizers += ("memory",)
     elif windows:
         sanitizers = ("address",)
-    lto = ("off", "full", "ipo", "auto")
+    lto: tuple[str, ...] = ("off", "full", "ipo", "auto")
     if spec["kind"] == "clang":
         lto += ("thin",)
     return {
@@ -114,7 +152,7 @@ def domains(platform):
     }
 
 
-def valid(partial, platform=None):
+def valid(partial: Mapping[str, str], platform: str | None = None) -> bool:
     """Reject only combinations with an explicit unsupported build contract."""
     active_cache = partial.get("LINALG_ENABLE_CACHE") == "ON"
     backend = partial.get("LINALG_CACHE_BACKEND")
@@ -148,10 +186,9 @@ def valid(partial, platform=None):
     ):
         # Debug + C++23 + Scalars system package compilation exceeds 90-minute timeout
         return False
-    if (
-        partial.get("LINALG_CXX_STANDARD") == "23"
-        and partial.get("LINALG_LTO_MODE", "off") not in ("off", "thin")
-    ):
+    if partial.get("LINALG_CXX_STANDARD") == "23" and partial.get(
+        "LINALG_LTO_MODE", "off"
+    ) not in ("off", "thin"):
         # C++23 + LTO (full/ipo/auto) compilation is extremely slow, taking 40+ minutes
         # even for Release builds; thin LTO is acceptable in CI.
         return False
@@ -171,7 +208,12 @@ def valid(partial, platform=None):
     return True
 
 
-def complete(factors, partial, rng=None, platform=None):
+def complete(
+    factors: FlagDomains,
+    partial: Mapping[str, str],
+    rng: random.Random | None = None,
+    platform: str | None = None,
+) -> FlagValues | None:
     """Find a valid full assignment extending a partial assignment."""
     if not valid(partial, platform):
         return None
@@ -189,14 +231,16 @@ def complete(factors, partial, rng=None, platform=None):
     return None
 
 
-def pairs(row):
+def pairs(row: Mapping[str, str]) -> set[FlagPair]:
     """Represent each pair independently of dictionary insertion order."""
     return {
         ((a, row[a]), (b, row[b])) for a, b in itertools.combinations(sorted(row), 2)
     }
 
 
-def pairwise(factors, platform=None):
+def pairwise(
+    factors: FlagDomains, platform: str | None = None
+) -> tuple[list[FlagValues], int]:
     """Cover every extendable value pair, retaining feasibility witnesses."""
     candidates = {}
     feasible = set()
@@ -210,7 +254,8 @@ def pairwise(factors, platform=None):
     rng = random.Random(20261021)
     for _ in range(256):
         witness = complete(factors, {}, rng, platform)
-        candidates[tuple(witness[key] for key in factors)] = witness
+        if witness is not None:
+            candidates[tuple(witness[key] for key in factors)] = witness
     pool = [(row, pairs(row)) for row in candidates.values()]
     uncovered = set(feasible)
     selected = []
@@ -224,7 +269,12 @@ def pairwise(factors, platform=None):
     return selected, len(feasible)
 
 
-def exhaustive_window(factors, offset, limit, platform=None):
+def exhaustive_window(
+    factors: FlagDomains,
+    offset: int,
+    limit: int,
+    platform: str | None = None,
+) -> tuple[list[FlagValues], dict[str, int | None]]:
     """Decode a bounded Cartesian window, including invalid slots in the ledger."""
     size = math.prod(map(len, factors.values()))
     if offset >= size:
@@ -249,7 +299,7 @@ def exhaustive_window(factors, offset, limit, platform=None):
     }
 
 
-def inventory(source):
+def inventory(source: Path) -> dict[str, str]:
     """Fail when an advertised project switch lacks a declared test owner."""
     files = [source / "CMakeLists.txt", *sorted((source / "Cmake").rglob("*.cmake"))]
     text = "\n".join(path.read_text() for path in files)
@@ -267,19 +317,27 @@ def inventory(source):
     }
 
 
-def generate(mode="pairwise", platform="all", offset=0, limit=256, batch_size=8):
+def generate(
+    mode: str = "pairwise",
+    platform: str = "all",
+    offset: int = 0,
+    limit: int = 256,
+    batch_size: int = 8,
+) -> Manifest:
     """Build the manifest and a bounded Actions job matrix."""
     source = Path(__file__).resolve().parents[2]
-    manifest = {
+    jobs: list[Job] = []
+    manifest: Manifest = {
         "mode": mode,
         "inventory": inventory(source),
         "platforms": {},
         "cases": {},
+        "matrix": {"include": jobs},
     }
-    jobs = []
     selected = PLATFORMS if platform == "all" else [platform]
     for target in selected:
         factors = domains(target)
+        info: dict[str, int | None]
         if mode == "pairwise":
             rows, count = pairwise(factors, target)
             # Pairwise coverage alone does not guarantee the three switches
@@ -299,11 +357,11 @@ def generate(mode="pairwise", platform="all", offset=0, limit=256, batch_size=8)
                         },
                         platform=target,
                     )
-                    if row not in rows:
+                    if row is not None and row not in rows:
                         rows.append(row)
             info = {
                 "feasible_pairs": count,
-                "covered_pairs": len(set().union(*(pairs(row) for row in rows))),
+                "covered_pairs": len({pair for row in rows for pair in pairs(row)}),
                 "cases": len(rows),
             }
             assert info["covered_pairs"] == count
@@ -335,11 +393,10 @@ def generate(mode="pairwise", platform="all", offset=0, limit=256, batch_size=8)
         raise ValueError(
             "More than 256 jobs; reduce the exhaustive window or increase batch size"
         )
-    manifest["matrix"] = {"include": jobs}
     return manifest
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode", choices=("pairwise", "exhaustive"), default="pairwise"

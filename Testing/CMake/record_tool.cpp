@@ -3,11 +3,13 @@
 
 // Record analyzer arguments without routing them through a command shell.
 #include <cstdlib>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <string>
 
 int main(int argc, char** argv)
+try
 {
     for (int i = 1; i < argc; ++i)
     {
@@ -36,7 +38,7 @@ int main(int argc, char** argv)
             else if (ch < 0x20)
             {
                 constexpr char hex[] = "0123456789abcdef";
-                log << "\\u00" << hex[ch >> 4] << hex[ch & 0xf];
+                log << "\\u00" << hex[ch / 16] << hex[ch % 16];
             }
             else
             {
@@ -47,4 +49,9 @@ int main(int argc, char** argv)
     }
     log << "]\n";
     return log ? 0 : 1;
+}
+catch (const std::exception& error)
+{
+    std::cerr << error.what() << '\n';
+    return 1;
 }

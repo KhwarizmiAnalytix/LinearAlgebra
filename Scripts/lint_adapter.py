@@ -110,7 +110,7 @@ def _git(root: Path, *arguments: str) -> str:
 class LineEndings:
     """Which files Git converts to LF when they are committed."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path) -> None:
         self._auto = _git(root, "config", "core.autocrlf").strip() in ("true", "input")
         self._tracked: dict[str, tuple[str, str]] = {}
         for entry in _git(root, "ls-files", "--eol", "-z").split("\0"):

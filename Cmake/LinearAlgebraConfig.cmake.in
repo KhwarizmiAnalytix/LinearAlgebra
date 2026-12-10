@@ -3,8 +3,8 @@
 
 @PACKAGE_INIT@
 
-# LinearAlgebra CMake configuration file
-# Enables: find_package(LinearAlgebra CONFIG REQUIRED)
+# LinearAlgebra CMake configuration file Enables: find_package(LinearAlgebra
+# CONFIG REQUIRED)
 
 include(CMakeFindDependencyMacro)
 
@@ -15,19 +15,20 @@ include(CMakeFindDependencyMacro)
 # must resolve wherever LinearAlgebra is consumed. LinearAlgebra's own build
 # embeds Logging via add_subdirectory(ThirdParty/Logging EXCLUDE_FROM_ALL),
 # which does not run Logging's own install() rules, so a consumer of this
-# installed package must make Logging discoverable separately (e.g. build
-# and install KhwarizmiAnalytix/Logging to a prefix on CMAKE_PREFIX_PATH).
+# installed package must make Logging discoverable separately (e.g. build and
+# install KhwarizmiAnalytix/Logging to a prefix on CMAKE_PREFIX_PATH).
 find_dependency(Logging)
-# When Scalars is embedded in a LinearAlgebra build, its cmake config is installed
-# alongside LinearAlgebra's own cmake directory (one level up from LinearAlgebra/).
-# Provide that path as a hint so find_dependency can locate it even when the
-# package was installed to a non-standard LIBDIR (e.g. customlib/).
+# When Scalars is embedded in a LinearAlgebra build, its cmake config is
+# installed alongside LinearAlgebra's own cmake directory (one level up from
+# LinearAlgebra/). Provide that path as a hint so find_dependency can locate it
+# even when the package was installed to a non-standard LIBDIR (e.g.
+# customlib/).
 if(NOT DEFINED Scalars_DIR)
-    set(_linalg_scalars_hint "${CMAKE_CURRENT_LIST_DIR}/../Scalars")
-    if(EXISTS "${_linalg_scalars_hint}/ScalarsConfig.cmake")
-        set(Scalars_DIR "${_linalg_scalars_hint}")
-    endif()
-    unset(_linalg_scalars_hint)
+  set(_linalg_scalars_hint "${CMAKE_CURRENT_LIST_DIR}/../Scalars")
+  if(EXISTS "${_linalg_scalars_hint}/ScalarsConfig.cmake")
+    set(Scalars_DIR "${_linalg_scalars_hint}")
+  endif()
+  unset(_linalg_scalars_hint)
 endif()
 find_dependency(Scalars CONFIG)
 
@@ -36,13 +37,15 @@ find_dependency(Scalars CONFIG)
 # was itself configured with LINALG_ENABLE_MKL=ON.
 set(LinearAlgebra_HAS_MKL @LINALG_ENABLE_MKL@)
 if(LinearAlgebra_HAS_MKL)
-    set(MKL_INTERFACE "ilp64")
-    find_dependency(MKL CONFIG)
-    if(NOT TARGET MKL::MKL)
-        set(LinearAlgebra_NOT_FOUND_MESSAGE "Intel oneMKL must provide MKL::MKL (ILP64)")
-        set(LinearAlgebra_FOUND FALSE)
-        return()
-    endif()
+  set(MKL_INTERFACE "ilp64")
+  find_dependency(MKL CONFIG)
+  if(NOT TARGET MKL::MKL)
+    set(LinearAlgebra_NOT_FOUND_MESSAGE
+        "Intel oneMKL must provide MKL::MKL (ILP64)"
+    )
+    set(LinearAlgebra_FOUND FALSE)
+    return()
+  endif()
 endif()
 
 # --- Optional vendor-neutral BLAS/LAPACK backend (LINALG_ENABLE_BLAS) ---
@@ -50,17 +53,17 @@ set(LinearAlgebra_HAS_BLAS @LINALG_ENABLE_BLAS@)
 # Combined builds load the independent BLAS provider privately at runtime.
 # Rediscovering BLAS here could add MKL's LP64 interface to a consumer's link.
 if(LinearAlgebra_HAS_BLAS AND NOT LinearAlgebra_HAS_MKL)
-    set(BLA_VENDOR "@LINALG_BLAS_VENDOR@")
-    set(BLA_SIZEOF_INTEGER 4)
-    set(_linalg_blis_config "@_linalg_blis_found_via_config@")
-    if(_linalg_blis_config)
-        find_dependency(BLIS CONFIG)
-    else()
-        find_dependency(BLAS)
-    endif()
-    if(NOT "@LINALG_ENABLE_BLIS@")
-        find_dependency(LAPACK)
-    endif()
+  set(BLA_VENDOR "@LINALG_BLAS_VENDOR@")
+  set(BLA_SIZEOF_INTEGER 4)
+  set(_linalg_blis_config "@_linalg_blis_found_via_config@")
+  if(_linalg_blis_config)
+    find_dependency(BLIS CONFIG)
+  else()
+    find_dependency(BLAS)
+  endif()
+  if(NOT "@LINALG_ENABLE_BLIS@")
+    find_dependency(LAPACK)
+  endif()
 endif()
 
 # --- GPU backend (LINALG_GPU_BACKEND) ---
@@ -69,25 +72,25 @@ set(LinearAlgebra_GPU_BACKEND "@LINALG_GPU_BACKEND@")
 # (the configuration regression probe does this) record those switches when
 # LINALG_GPU_BACKEND was not substituted.
 if(LinearAlgebra_GPU_BACKEND STREQUAL "")
-    if("@LINALG_ENABLE_CUBLAS@" STREQUAL "ON")
-        set(LinearAlgebra_GPU_BACKEND "cuda")
-    elseif("@LINALG_ENABLE_ROCBLAS@" STREQUAL "ON")
-        set(LinearAlgebra_GPU_BACKEND "hip")
-    elseif("@LINALG_ENABLE_METAL@" STREQUAL "ON")
-        set(LinearAlgebra_GPU_BACKEND "metal")
-    else()
-        set(LinearAlgebra_GPU_BACKEND "none")
-    endif()
+  if("@LINALG_ENABLE_CUBLAS@" STREQUAL "ON")
+    set(LinearAlgebra_GPU_BACKEND "cuda")
+  elseif("@LINALG_ENABLE_ROCBLAS@" STREQUAL "ON")
+    set(LinearAlgebra_GPU_BACKEND "hip")
+  elseif("@LINALG_ENABLE_METAL@" STREQUAL "ON")
+    set(LinearAlgebra_GPU_BACKEND "metal")
+  else()
+    set(LinearAlgebra_GPU_BACKEND "none")
+  endif()
 endif()
 set(LinearAlgebra_HAS_CUBLAS "$<STREQUAL:${LinearAlgebra_GPU_BACKEND},cuda>")
 set(LinearAlgebra_HAS_ROCBLAS "$<STREQUAL:${LinearAlgebra_GPU_BACKEND},hip>")
 set(LinearAlgebra_HAS_METAL "$<STREQUAL:${LinearAlgebra_GPU_BACKEND},metal>")
 if(LinearAlgebra_GPU_BACKEND STREQUAL "cuda")
-    find_dependency(CUDAToolkit)
+  find_dependency(CUDAToolkit)
 elseif(LinearAlgebra_GPU_BACKEND STREQUAL "hip")
-    find_dependency(hip CONFIG)
-    find_dependency(hipblas CONFIG)
-    find_dependency(hipsolver CONFIG)
+  find_dependency(hip CONFIG)
+  find_dependency(hipblas CONFIG)
+  find_dependency(hipsolver CONFIG)
 endif()
 
 # --- Optional cpuinfo backend, auto-detected (LINALG_HAS_CPUINFO) ---
@@ -95,19 +98,19 @@ endif()
 # succeeded for the installed LinearAlgebra's own build.
 set(LinearAlgebra_HAS_CPUINFO @LINALG_HAS_CPUINFO@)
 if(LinearAlgebra_HAS_CPUINFO)
-    find_dependency(cpuinfo)
+  find_dependency(cpuinfo)
 endif()
 
 # --- Optional Profiler backend (LINALG_HAS_PROFILER) ---
-# Only part of this package's link interface when LINALG_ENABLE_PROFILING
-# was enabled for the installed LinearAlgebra's own build.
+# Only part of this package's link interface when LINALG_ENABLE_PROFILING was
+# enabled for the installed LinearAlgebra's own build.
 set(LinearAlgebra_HAS_PROFILER @LINALG_HAS_PROFILER@)
 if(LinearAlgebra_HAS_PROFILER)
-    find_dependency(Profiler)
+  find_dependency(Profiler)
 endif()
 
 if(NOT TARGET LinearAlgebra::LinearAlgebra)
-    include("${CMAKE_CURRENT_LIST_DIR}/LinearAlgebraTargets.cmake")
+  include("${CMAKE_CURRENT_LIST_DIR}/LinearAlgebraTargets.cmake")
 endif()
 
 check_required_components(LinearAlgebra)

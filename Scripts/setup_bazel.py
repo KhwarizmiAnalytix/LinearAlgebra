@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
 
@@ -634,6 +633,7 @@ class LinearAlgebraBazelConfiguration:
         elif cache_program:
             command = [cache_program, compiler]
         else:
+            assert icecc_program is not None
             command = [icecc_program, compiler]
 
         script_path = os.path.join(launcher_dir, f"launcher_{suffix}.sh")
@@ -1388,6 +1388,7 @@ def parse_args(args: list[str]) -> list[str]:
 
 
 def print_help() -> None:
+    """Print setup and build options for the legacy Bazel interface."""
     print_status("LinearAlgebra Bazel Build Configuration Helper", "INFO")
     print("\n" + "=" * 80)
     print("BAZEL BUILD SYSTEM")

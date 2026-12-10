@@ -78,7 +78,7 @@ constexpr value_t& element(value_t* data, linalg_int i, linalg_int j, linalg_int
 
 #if LINALG_HAS_VECTORIZATION
 // cpuinfo_cach can call into pytorch/cpuinfo's cpuinfo_initialize(), not
-// cheap, so its result is cached rather than requeried on every
+// cheap, so its result is cached rather than queried again on every
 // blocking_sizes() call. This used to be plain namespace-scope globals
 // (std::ptrdiff_t l1 = 0, ...) lazily filled in by blocking_sizes() the
 // first time it saw l1 == 0 -- a data race on ordinary, unsynchronized
@@ -162,7 +162,7 @@ linalg_int blocking_sizes(
         // world only the lhs panel would stay in L1) Moreover, kc has to be a multiple of 8 to be
         // compatible with loop peeling, leading to a maximum blocking size of:
         const linalg_int max_kc =
-            std::max<linalg_int>(((l1 - k_sub) / k_div) & (~(k_peeling - 1)), 1);
+            std::max<linalg_int>(((l1 - k_sub) / k_div / k_peeling) * k_peeling, 1);
         const linalg_int old_k = k;
         if (k > max_kc)
         {
@@ -202,9 +202,9 @@ linalg_int blocking_sizes(
             max_nc = (3 * actual_l2) / (2 * 2 * max_kc * sizeof(value_t));  // NOLINT
         }
         // WARNING Below, we assume that Traits::nr is a power of two.
-        const auto nc = std::max<linalg_int>(
-                            actual_l2 / (static_cast<long long>(2) * k * sizeof(value_t)), max_nc) &
-                        (~(Traits::nr - 1));  // NOLINT
+        const auto unaligned_nc = std::max<linalg_int>(
+            actual_l2 / (static_cast<long long>(2) * k * sizeof(value_t)), max_nc);
+        const auto nc = (unaligned_nc / Traits::nr) * Traits::nr;
         if (n > nc)
         {
             // We are really blocking over the columns:
@@ -716,7 +716,7 @@ void gemm(  // NOLINT
     // NOTE Such a large peeling factor is important for large matrices (~ +5% when >1000 on
     // Haswell)
     static constexpr linalg_int pk        = 8;
-    const linalg_int            peeled_kc = depth & ~(pk - 1);
+    const linalg_int            peeled_kc = (depth / pk) * pk;
 
     //---------- Process 3 * LhsProgress rows at once ----------
     // This corresponds to 3*LhsProgress x nr register blocks.

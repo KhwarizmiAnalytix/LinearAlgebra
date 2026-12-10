@@ -7,12 +7,12 @@
 
 #include <cmath>
 
-#include "include/matrix_operation/norm.h"
-#include "include/common/metal_handle.h"
-#include "include/common/metal_workspace.h"
 #include "include/common/linalg_checks.h"
 #include "include/common/linalg_profiler.h"
+#include "include/common/metal_handle.h"
+#include "include/common/metal_workspace.h"
 #include "include/common/narrow.h"
+#include "include/matrix_operation/norm.h"
 
 namespace linalg
 {
@@ -107,8 +107,8 @@ const norm_pipelines& pipelines()
         {
             NSError*       error   = nil;
             id<MTLLibrary> library = [detail::metal_device() newLibraryWithSource:@(kNormSource)
-                                                                            options:nil
-                                                                              error:&error];
+                                                                          options:nil
+                                                                            error:&error];
             LINALG_CHECK(library != nil, "metal: compiling norm kernels failed");
             norm_pipelines p;
             p.abs_col_sum = make_pipeline(library, @"linalg_norm_abs_col_sum_f32");
@@ -134,9 +134,8 @@ size_t norm_workspace_size_impl(linalg_long rows, linalg_long columns, norm_type
         break;
     case norm_type::TWO:
     default:
-        LINALG_THROW(
-            "norm<metal>: unsupported norm_type (TWO requires an on-device SVD, not "
-            "available on METAL)",
+        LINALG_THROW("norm<metal>: unsupported norm_type (TWO requires an on-device SVD, not "
+                     "available on METAL)",
             static_cast<linalg_int>(type));
     }
     return arena.total_size();
@@ -157,8 +156,8 @@ float norm_impl(const float* A,
     LINALG_CHECK(workspace_size >= norm_workspace_size_impl(rows, columns, type),
         "norm: workspace_size too small");
 
-    const auto count = type == norm_type::ONE ? static_cast<size_t>(columns)
-                                               : static_cast<size_t>(rows);
+    const auto count =
+        type == norm_type::ONE ? static_cast<size_t>(columns) : static_cast<size_t>(rows);
     detail::workspace_arena arena(workspace, workspace_size);
     float*                  partial = arena.next<float>(count);
 
@@ -167,19 +166,19 @@ float norm_impl(const float* A,
         const auto r = detail::checked_narrow<uint32_t>(rows);
         const auto c = detail::checked_narrow<uint32_t>(columns);
 
-        id<MTLBuffer> buf_a =
-            detail::metal_buffer_from_pointer(const_cast<float*>(A),
-                sizeof(float) * static_cast<size_t>(rows) * static_cast<size_t>(columns));
+        id<MTLBuffer> buf_a = detail::metal_buffer_from_pointer(const_cast<float*>(A),
+            sizeof(float) * static_cast<size_t>(rows) * static_cast<size_t>(columns));
         id<MTLBuffer> buf_partial =
             detail::metal_buffer_from_pointer(partial, sizeof(float) * count);
 
-        id<MTLComputePipelineState> pipeline = type == norm_type::ONE   ? pipelines().abs_col_sum
-                                              : type == norm_type::INFINITY_NORM ? pipelines().abs_row_sum
-                                                                                  : pipelines().sq_row_sum;
+        id<MTLComputePipelineState> pipeline = type == norm_type::ONE ? pipelines().abs_col_sum
+                                               : type == norm_type::INFINITY_NORM
+                                                   ? pipelines().abs_row_sum
+                                                   : pipelines().sq_row_sum;
 
-        id<MTLCommandQueue>  queue       = detail::metal_queue_from_stream(stream);
-        id<MTLCommandBuffer> command_buf = [queue commandBuffer];
-        id<MTLComputeCommandEncoder> encoder = [command_buf computeCommandEncoder];
+        id<MTLCommandQueue>          queue       = detail::metal_queue_from_stream(stream);
+        id<MTLCommandBuffer>         command_buf = [queue commandBuffer];
+        id<MTLComputeCommandEncoder> encoder     = [command_buf computeCommandEncoder];
         [encoder setComputePipelineState:pipeline];
         [encoder setBuffer:buf_a offset:0 atIndex:0];
         [encoder setBuffer:buf_partial offset:0 atIndex:1];
@@ -213,13 +212,13 @@ float norm_impl(const float* A,
 
 template <>
 float norm<float, linalg_backend::METAL>::apply(const float* A,
-    linalg_long                                                   rows,
-    linalg_long                                                   columns,
-    linalg_long                                                   lda,
-    norm_type                                                     type,
-    void*                                                         workspace,
-    size_t                                                        workspace_size,
-    void*                                                         stream)
+    linalg_long                                              rows,
+    linalg_long                                              columns,
+    linalg_long                                              lda,
+    norm_type                                                type,
+    void*                                                    workspace,
+    size_t                                                   workspace_size,
+    void*                                                    stream)
 {
     LINALG_SCOPE("norm/metal<float>");
     return norm_impl(A, rows, columns, lda, type, workspace, workspace_size, stream);

@@ -54,7 +54,7 @@ using cudaStream_t = hipStream_t;
 #include "include/matrix_operation/qr_decomposition.h"
 #include "include/matrix_operation/svd_decomposition.h"
 
-using backend        = linalg::linalg_backend;
+using backend = linalg::linalg_backend;
 #if LINALG_HAS_CUBLAS
 constexpr auto GPU_BACKEND = backend::CUDA;
 #else
@@ -255,18 +255,18 @@ void run_case(std::ofstream& csv, int m, int n, int k, bool ta = false, bool tb 
     std::vector<linalg_int> pivot(n);
     std::vector<std::byte>  workspace(bytes);
     device_buffer<T> da(gpu ? a.size() : 0), db(gpu ? b.size() : 0), original(gpu ? a.size() : 0);
-    device_buffer<T>        dc(gpu ? result.size() : 0), device_output(gpu ? result.size() : 0),
+    device_buffer<T> dc(gpu ? result.size() : 0), device_output(gpu ? result.size() : 0),
         ds(gpu ? n : 0);
-    device_buffer<std::byte> dws(gpu ? bytes : 0);
-    device_buffer<int>       dinfo(gpu ? 1 : 0);
+    device_buffer<std::byte>  dws(gpu ? bytes : 0);
+    device_buffer<int>        dinfo(gpu ? 1 : 0);
     device_buffer<linalg_int> dpivot(gpu ? n : 0);
-    stream_owner             stream;
-    T*                       ap   = work.data();
-    T*                       bp   = b.data();
-    T*                       cp   = result.data();
-    T*                       outp = other.data();
-    T*                       sp   = values.data();
-    void*                    wsp  = workspace.data();
+    stream_owner              stream;
+    T*                        ap   = work.data();
+    T*                        bp   = b.data();
+    T*                        cp   = result.data();
+    T*                        outp = other.data();
+    T*                        sp   = values.data();
+    void*                     wsp  = workspace.data();
     if constexpr (gpu)
     {
         cuda_check(

@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <memory>
 #include <random>
 #include <stdexcept>
@@ -170,6 +171,7 @@ void profile_backend(const char* backend_label, linalg_int n)
 }  // namespace
 
 int main(int argc, char** argv)
+try
 {
     linalg_int n = 128;
     if (argc > 1)
@@ -227,4 +229,9 @@ int main(int argc, char** argv)
     std::printf(
         "\nVisualization: open %s in chrome://tracing or https://ui.perfetto.dev\n", trace_path);
     return 0;
+}
+catch (const std::exception& error)
+{
+    std::fprintf(stderr, "Profiling failed: %s\n", error.what());
+    return EXIT_FAILURE;
 }

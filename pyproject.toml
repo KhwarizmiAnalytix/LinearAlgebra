@@ -4,6 +4,9 @@ version = "1.0.0"
 description = "Dense linear algebra library"
 license = "PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial"
 
+[project.optional-dependencies]
+benchmark = ["matplotlib>=3.6"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py312"
@@ -18,6 +21,7 @@ import-allowlist = [
     "colorama",
     "coverage_tool",
     "helpers",
+    "matplotlib",
     "psutil",
 ]
 

@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <memory>
 #include <random>
 #include <vector>
@@ -255,7 +256,7 @@ void profile_cpu_backend(const char* scope_name, linalg_int n)
             b.data(),
             static_cast<linalg_long>(1),
             x_out.data(),
-            cols,
+            static_cast<linalg_long>(1),
             workspace.data(),
             ws);
     }
@@ -723,7 +724,7 @@ void profile_gpu_ops(linalg_int n)
                 db,
                 static_cast<linalg_long>(1),
                 d_X,
-                cols,
+                static_cast<linalg_long>(1),
                 d_ws,
                 ws_bytes);
             cudaDeviceSynchronize();
@@ -843,6 +844,7 @@ void profile_gpu_ops(linalg_int n)
 }  // namespace
 
 int main(int argc, char** argv)
+try
 {
     linalg_int n = 128;
     if (argc > 1)
@@ -952,4 +954,9 @@ int main(int argc, char** argv)
     std::printf(
         "\nVisualization: open JSON traces in chrome://tracing or https://ui.perfetto.dev\n");
     return 0;
+}
+catch (const std::exception& error)
+{
+    std::fprintf(stderr, "Profiling failed: %s\n", error.what());
+    return EXIT_FAILURE;
 }

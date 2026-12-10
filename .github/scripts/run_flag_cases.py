@@ -8,12 +8,21 @@ import json
 import os
 import platform
 import subprocess
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TypedDict
 
-from flag_matrix import PLATFORMS
+from flag_matrix import Case, FlagValues, Manifest, PLATFORMS
 
 
-def command(args, log, env):
+class Result(TypedDict, total=False):
+    status: str
+    flags: FlagValues
+    runtime: str
+    error: str
+
+
+def command(args: Sequence[str | Path], log: Path, env: Mapping[str, str]) -> None:
     """Keep command failures and their complete output in per-case artifacts."""
     with log.open("a", encoding="utf-8") as output:
         output.write("\n" + repr([str(arg) for arg in args]) + "\n")
@@ -27,7 +36,7 @@ def command(args, log, env):
         )
 
 
-def runtime_skip(flags):
+def runtime_skip(flags: FlagValues) -> str | None:
     """Report builds that cannot be executed safely on an ordinary hosted runner."""
     if flags["LINALG_ENABLE_SANITIZER"] == "ON":
         if flags["LINALG_SANITIZER_TYPE"] == "memory":
@@ -62,8 +71,15 @@ def runtime_skip(flags):
     return None
 
 
-def installed_logging(source, work, shared, config, env, log):
-    """Produce a real reusable Logging package through the project's integration boundary."""
+def installed_logging(
+    source: Path,
+    work: Path,
+    shared: str,
+    config: str,
+    env: Mapping[str, str],
+    log: Path,
+) -> Path:
+    """Build a reusable Logging package through the project integration."""
     package = f"logging-{shared}-{config}"
     build, prefix = work / package, work / f"{package}-prefix"
     if not (prefix / "lib/cmake/Logging/LoggingConfig.cmake").is_file():
@@ -103,12 +119,14 @@ def installed_logging(source, work, shared, config, env, log):
     return prefix
 
 
-def scalars_cpu_backend(flags):
+def scalars_cpu_backend(flags: FlagValues) -> str:
     """Select the Scalars CPU backend used for a bundled LinearAlgebra build."""
     return flags["LINALG_CPU_BACKEND"]
 
 
-def installed_scalars(source, work, flags, env, log):
+def installed_scalars(
+    source: Path, work: Path, flags: FlagValues, env: Mapping[str, str], log: Path
+) -> Path:
     """Install the Scalars config package that this flag assignment would embed."""
     shared = flags["BUILD_SHARED_LIBS"]
     config = flags["CMAKE_BUILD_TYPE"]
@@ -163,18 +181,18 @@ def installed_scalars(source, work, flags, env, log):
     return prefix
 
 
-def vectorization_definition(flags):
+def vectorization_definition(flags: FlagValues) -> str:
     """Return the recorded definition; backend "no" keeps the SIMD paths off."""
     backend = flags["LINALG_CPU_BACKEND"]
     return "LINALG_HAS_VECTORIZATION=$<NOT:$<STREQUAL:" + backend + ",no>>"
 
 
-def verify(build, flags):
-    """Check the realized target contract, including options that may otherwise be ignored."""
-    state = dict(
-        line.split("=", 1)
-        for line in (build / "ci-effective-flags.txt").read_text().splitlines()
-    )
+def verify(build: Path, flags: FlagValues) -> bool:
+    """Verify that the build honors the selected flags."""
+    state: dict[str, str] = {}
+    for line in (build / "ci-effective-flags.txt").read_text().splitlines():
+        key, value = line.split("=", 1)
+        state[key] = value
     testing = flags["BUILD_TESTING"] == flags["LINALG_ENABLE_TESTING"] == "ON"
     assert (state["LINALG_ENABLE_TESTING"] == "ON") == testing, state
     assert state["TYPE"] == (
@@ -227,7 +245,8 @@ def verify(build, flags):
     return testing
 
 
-def run_case(case_id, case, source, work):
+def run_case(case_id: str, case: Case, source: Path, work: Path) -> Result:
+    """Configure, build, and verify one case from the CI flag matrix."""
     flags = case["flags"]
     build, log = work / case_id, work / "logs" / f"{case_id}.log"
     env = os.environ.copy()
@@ -279,7 +298,8 @@ def run_case(case_id, case, source, work):
             "-DLINALG_ENABLE_IWYU=OFF",
             "-DLINALG_ENABLE_SPELL=OFF",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-            f"-DCMAKE_PROJECT_LinearAlgebra_INCLUDE={source / '.github/cmake/verify-flags.cmake'}",
+            f"-DCMAKE_PROJECT_LinearAlgebra_INCLUDE="
+            f"{source / '.github/cmake/verify-flags.cmake'}",
         ]
     )
     if prefix:
@@ -334,7 +354,7 @@ def run_case(case_id, case, source, work):
     ), names
     skip = runtime_skip(flags)
     if testing:
-        args = [
+        args: list[str | Path] = [
             "ctest",
             "--test-dir",
             build,
@@ -365,13 +385,13 @@ def run_case(case_id, case, source, work):
     }
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--shard", required=True)
     parser.add_argument("--work", type=Path, required=True)
     args = parser.parse_args()
-    manifest = json.loads(args.manifest.read_text())
+    manifest: Manifest = json.loads(args.manifest.read_text())
     shard = next(
         job for job in manifest["matrix"]["include"] if job["shard"] == args.shard
     )
@@ -382,7 +402,7 @@ def main():
         )
     work = args.work.resolve()
     (work / "logs").mkdir(parents=True, exist_ok=True)
-    results = {}
+    results: dict[str, Result] = {}
     for case_id in shard["case_ids"]:
         try:
             results[case_id] = run_case(
@@ -406,7 +426,8 @@ def main():
             output.write("| Case | Result | Runtime scope |\n|---|---|---|\n")
             for key, result in results.items():
                 output.write(
-                    f"| {key} | {result['status']} | {result.get('runtime', 'see artifact log')} |\n"
+                    f"| {key} | {result['status']} | "
+                    f"{result.get('runtime', 'see artifact log')} |\n"
                 )
     if failed:
         raise SystemExit("Flag combinations failed: " + ", ".join(failed))

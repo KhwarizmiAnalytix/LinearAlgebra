@@ -10,12 +10,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 from unittest import mock
 
 SOURCE = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
     "flag_matrix", SOURCE / ".github/scripts/flag_matrix.py"
 )
+assert SPEC is not None and SPEC.loader is not None
 matrix = importlib.util.module_from_spec(SPEC)
 sys.modules["flag_matrix"] = matrix
 SPEC.loader.exec_module(matrix)
@@ -24,11 +26,13 @@ SPEC.loader.exec_module(matrix)
 class FlagMatrixChecks(unittest.TestCase):
     """Exercise constrained coverage, reproducibility, windows, and inventory."""
 
+    manifest: ClassVar[dict[str, Any]]
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.manifest = matrix.generate()
 
-    def test_all_platforms_cover_every_feasible_pair(self):
+    def test_all_platforms_cover_every_feasible_pair(self) -> None:
         self.assertEqual(set(self.manifest["platforms"]), set(matrix.PLATFORMS))
         for platform, info in self.manifest["platforms"].items():
             with self.subTest(platform=platform):
@@ -76,7 +80,7 @@ class FlagMatrixChecks(unittest.TestCase):
                 self.assertEqual(covered, expected)
                 self.assertEqual(len(expected), info["feasible_pairs"])
 
-    def test_generation_is_deterministic_and_shards_partition_cases(self):
+    def test_generation_is_deterministic_and_shards_partition_cases(self) -> None:
         self.assertEqual(self.manifest, matrix.generate())
         jobs = self.manifest["matrix"]["include"]
         self.assertLessEqual(len(jobs), 256)
@@ -85,7 +89,7 @@ class FlagMatrixChecks(unittest.TestCase):
         self.assertEqual(set(case_ids), set(self.manifest["cases"]))
         self.assertTrue(all(1 <= len(job["case_ids"]) <= 8 for job in jobs))
 
-    def test_icecream_cache_regressions_are_active_together(self):
+    def test_icecream_cache_regressions_are_active_together(self) -> None:
         for platform in ("linux-gcc", "linux-clang", "macos-clang"):
             for backend in ("ccache", "sccache"):
                 self.assertTrue(
@@ -101,7 +105,7 @@ class FlagMatrixChecks(unittest.TestCase):
                     )
                 )
 
-    def test_exhaustive_windows_match_cartesian_enumeration(self):
+    def test_exhaustive_windows_match_cartesian_enumeration(self) -> None:
         factors = {
             "LINALG_ENABLE_CACHE": matrix.BOOL,
             "LINALG_CACHE_BACKEND": ("ccache", "sccache", "buildcache"),
@@ -131,7 +135,7 @@ class FlagMatrixChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             matrix.exhaustive_window(factors, size, 7)
 
-    def test_constraints_preserve_normalized_and_instrumented_cases(self):
+    def test_constraints_preserve_normalized_and_instrumented_cases(self) -> None:
         base = {
             "LINALG_ENABLE_CACHE": "ON",
             "LINALG_CACHE_BACKEND": "sccache",
@@ -198,10 +202,11 @@ class FlagMatrixChecks(unittest.TestCase):
         self.assertTrue(matrix.valid(avx512_bench, "linux-clang"))
         self.assertTrue(matrix.valid(avx512_bench, "windows-clang"))
 
-    def test_scalars_package_backend_follows_the_bundled_selection(self):
+    def test_scalars_package_backend_follows_the_bundled_selection(self) -> None:
         spec = importlib.util.spec_from_file_location(
             "run_flag_cases", SOURCE / ".github/scripts/run_flag_cases.py"
         )
+        assert spec is not None and spec.loader is not None
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
         for backend in ("no", "sse", "avx", "avx2", "avx512", "neon", "sve"):
@@ -213,10 +218,11 @@ class FlagMatrixChecks(unittest.TestCase):
                     "LINALG_HAS_VECTORIZATION=$<NOT:$<STREQUAL:" + backend + ",no>>",
                 )
 
-    def test_windows_debug_asan_is_compile_only(self):
+    def test_windows_debug_asan_is_compile_only(self) -> None:
         spec = importlib.util.spec_from_file_location(
             "run_flag_cases_asan", SOURCE / ".github/scripts/run_flag_cases.py"
         )
+        assert spec is not None and spec.loader is not None
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
         flags = {
@@ -235,7 +241,7 @@ class FlagMatrixChecks(unittest.TestCase):
         with mock.patch.object(runner.platform, "system", return_value="Linux"):
             self.assertIsNone(runner.runtime_skip(flags))
 
-    def test_inventory_rejects_uncovered_boolean_and_enum(self):
+    def test_inventory_rejects_uncovered_boolean_and_enum(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for declaration in (

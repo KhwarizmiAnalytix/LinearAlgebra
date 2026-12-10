@@ -157,13 +157,29 @@ void logarithm_impl(const float* a,
     constexpr auto Backend = linalg_backend::METAL;
     const auto     page    = static_cast<size_t>(getpagesize());
     detail::check_logarithm_order(n);
-    detail::check_schur_function_arguments<float, Backend>(a, n, lda, result, ldc, workspace,
-        workspace_size, detail::logarithm_workspace_size<float, Backend>(n, page));
+    detail::check_schur_function_arguments<float, Backend>(a,
+        n,
+        lda,
+        result,
+        ldc,
+        workspace,
+        workspace_size,
+        detail::logarithm_workspace_size<float, Backend>(n, page));
     detail::workspace_arena arena(workspace, workspace_size);
     const auto              p = detail::logarithm_plan<float, Backend>(arena, n, page);
 
-    schur_decomposition<float, Backend>::apply(a, n, lda, p.schur.sr, p.schur.si, n, p.schur.qr,
-        p.schur.qi, n, p.schur.schur_workspace, p.schur.schur_workspace_bytes, stream);
+    schur_decomposition<float, Backend>::apply(a,
+        n,
+        lda,
+        p.schur.sr,
+        p.schur.si,
+        n,
+        p.schur.qr,
+        p.schur.qi,
+        n,
+        p.schur.schur_workspace,
+        p.schur.schur_workspace_bytes,
+        stream);
 
     @autoreleasepool
     {
@@ -174,10 +190,13 @@ void logarithm_impl(const float* a,
         id<MTLBuffer> f        = detail::metal_buffer_from_pointer(p.f, 2 * nn * sizeof(float));
         id<MTLBuffer> diagonal = detail::metal_buffer_from_pointer(
             p.diagonal, 2 * static_cast<size_t>(n) * sizeof(float));
-        id<MTLBuffer> state  = detail::metal_buffer_from_pointer(p.state, 3 * sizeof(float));
-        id<MTLBuffer> solve_a = detail::metal_buffer_from_pointer(p.triangular_a, 4 * nn * sizeof(float));
-        id<MTLBuffer> solve_b = detail::metal_buffer_from_pointer(p.triangular_b, 2 * nn * sizeof(float));
-        id<MTLBuffer> solve_x = detail::metal_buffer_from_pointer(p.triangular_x, 2 * nn * sizeof(float));
+        id<MTLBuffer> state = detail::metal_buffer_from_pointer(p.state, 3 * sizeof(float));
+        id<MTLBuffer> solve_a =
+            detail::metal_buffer_from_pointer(p.triangular_a, 4 * nn * sizeof(float));
+        id<MTLBuffer> solve_b =
+            detail::metal_buffer_from_pointer(p.triangular_b, 2 * nn * sizeof(float));
+        id<MTLBuffer> solve_x =
+            detail::metal_buffer_from_pointer(p.triangular_x, 2 * nn * sizeof(float));
         const int prepare_dims[] = {static_cast<int>(n)};
         dispatch_logarithm(0,
             @[ wrap(p.schur.sr), wrap(p.schur.si), h, f, diagonal, state ],
@@ -222,8 +241,11 @@ void logarithm_impl(const float* a,
         id<MTLBuffer> output = detail::metal_buffer_from_pointer(
             result, static_cast<size_t>((n - 1) * ldc + n) * sizeof(float));
         const int publish_dims[] = {static_cast<int>(n), static_cast<int>(ldc)};
-        dispatch_logarithm(
-            2, @[ wrap(p.schur.fr), wrap(p.schur.fi), output ], publish_dims, sizeof(publish_dims), stream);
+        dispatch_logarithm(2,
+            @[ wrap(p.schur.fr), wrap(p.schur.fi), output ],
+            publish_dims,
+            sizeof(publish_dims),
+            stream);
     }
 }
 
@@ -231,13 +253,13 @@ void logarithm_impl(const float* a,
 
 template <>
 void logarithm<float, linalg_backend::METAL>::apply(const float* a,
-    linalg_int                                                        n,
-    linalg_int                                                        lda,
-    float*                                                            result,
-    linalg_int                                                        ldc,
-    void*                                                             workspace,
-    size_t                                                            workspace_size,
-    void*                                                             stream)
+    linalg_int                                                   n,
+    linalg_int                                                   lda,
+    float*                                                       result,
+    linalg_int                                                   ldc,
+    void*                                                        workspace,
+    size_t                                                       workspace_size,
+    void*                                                        stream)
 {
     LINALG_FUNCTION();
     logarithm_impl(a, n, lda, result, ldc, workspace, workspace_size, stream);

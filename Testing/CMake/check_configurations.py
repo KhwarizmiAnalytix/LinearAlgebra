@@ -12,7 +12,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
+from typing import ClassVar
 
 SOURCE = Path(__file__).resolve().parents[2]
 
@@ -20,16 +22,25 @@ SOURCE = Path(__file__).resolve().parents[2]
 class ConfigurationChecks(unittest.TestCase):
     """Exercise embedding, failure recovery, tooling, and dependency boundaries."""
 
+    temporary: ClassVar[tempfile.TemporaryDirectory[str]]
+    work: ClassVar[Path]
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.temporary = tempfile.TemporaryDirectory(prefix="linalg-cmake-checks-")
         cls.work = Path(cls.temporary.name)
 
     @classmethod
-    def tearDownClass(cls):
+    def tearDownClass(cls) -> None:
         cls.temporary.cleanup()
 
-    def configure(self, name, body, options=(), error=None):
+    def configure(
+        self,
+        name: str,
+        body: str,
+        options: Sequence[str] = (),
+        error: str | None = None,
+    ) -> Path:
         """Configure a small host and check its result and expected diagnostic."""
         source = self.work / name
         source.mkdir(exist_ok=True)
@@ -62,7 +73,7 @@ class ConfigurationChecks(unittest.TestCase):
             self.assertEqual(result.returncode, 0, output)
         return build
 
-    def host(self, before="", after=""):
+    def host(self, before: str = "", after: str = "") -> str:
         """Supply an imported Logging target to exercise target reuse."""
         return (
             "enable_testing()\n"
@@ -73,7 +84,7 @@ class ConfigurationChecks(unittest.TestCase):
         )
 
     @unittest.skipUnless(sys.platform == "darwin", "Metal requires an Apple SDK")
-    def test_metal_sdk_consistency(self):
+    def test_metal_sdk_consistency(self) -> None:
         sdk = subprocess.check_output(
             ["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True
         ).strip()
@@ -89,7 +100,8 @@ class ConfigurationChecks(unittest.TestCase):
                         "-DBUILD_TESTING=OFF",
                         "-DLINALG_ENABLE_METAL=ON",
                         "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-                        f"-DCMAKE_OSX_SYSROOT={'' if name == 'automatic' else selected_sdk}",
+                        f"-DCMAKE_OSX_SYSROOT="
+                        f"{'' if name == 'automatic' else selected_sdk}",
                     ],
                 )
                 commands = json.loads((build / "compile_commands.json").read_text())
@@ -103,7 +115,7 @@ class ConfigurationChecks(unittest.TestCase):
                     if filename.endswith(".mm"):
                         self.assertIn(("-include", "cmath"), list(zip(args, args[1:])))
 
-    def test_embedding_and_test_switches(self):
+    def test_embedding_and_test_switches(self) -> None:
         for name, options, has_gtest, count in [
             ("host-default", [], False, 0),
             ("host-testing-off", ["-DBUILD_TESTING=OFF"], False, 0),
@@ -139,7 +151,7 @@ class ConfigurationChecks(unittest.TestCase):
                         check=True,
                     )
 
-    def test_cpu_suite_honors_ctest_timeout(self):
+    def test_cpu_suite_honors_ctest_timeout(self) -> None:
         build = self.configure(
             "cpu-suite-timeout",
             "enable_testing()\n"
@@ -151,7 +163,8 @@ class ConfigurationChecks(unittest.TestCase):
             "add_library(LinearAlgebra::LinearAlgebra INTERFACE IMPORTED)\n"
             'set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")\n'
             f'add_subdirectory("{SOURCE.as_posix()}/Testing/Cxx" tests)\n'
-            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int main() { return 0; }\\n")\n'
+            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int main() { return '
+            '0; }\\n")\n'
             "set_property(TARGET LinearAlgebraCxxTests PROPERTY SOURCES "
             '"${CMAKE_CURRENT_BINARY_DIR}/probe.cpp")\n',
         )
@@ -178,13 +191,14 @@ class ConfigurationChecks(unittest.TestCase):
         )
         self.assertIn("Test timeout computed to be: 7", result.stdout)
 
-    def test_eigen_dependency_boundaries(self):
+    def test_eigen_dependency_boundaries(self) -> None:
         self.configure(
             "eigen-always-available",
             self.host(
                 after="if(NOT TARGET Eigen3::Eigen)\n"
                 'message(FATAL_ERROR "Bundled Eigen is unavailable")\nendif()\n'
-                "get_target_property(_includes Eigen3::Eigen INTERFACE_INCLUDE_DIRECTORIES)\n"
+                "get_target_property(_includes Eigen3::Eigen "
+                "INTERFACE_INCLUDE_DIRECTORIES)\n"
                 f'if(NOT "{SOURCE.as_posix()}/ThirdParty/eigen" IN_LIST _includes)\n'
                 'message(FATAL_ERROR "Eigen did not use bundled headers")\nendif()\n'
             ),
@@ -196,7 +210,8 @@ class ConfigurationChecks(unittest.TestCase):
                 after="get_target_property(_links LinearAlgebra LINK_LIBRARIES)\n"
                 'if("Eigen3::Eigen" IN_LIST _links)\n'
                 'message(FATAL_ERROR "Eigen leaked into the library")\nendif()\n'
-                "foreach(_target LinearAlgebraCxxTests benchmark_linalg_multiplication)\n"
+                "foreach(_target LinearAlgebraCxxTests "
+                "benchmark_linalg_multiplication)\n"
                 "get_target_property(_links ${_target} LINK_LIBRARIES)\n"
                 'if(NOT "Eigen3::Eigen" IN_LIST _links)\n'
                 'message(FATAL_ERROR "Reference target did not link Eigen")\nendif()\n'
@@ -214,19 +229,22 @@ class ConfigurationChecks(unittest.TestCase):
             error="Bundled Eigen headers are missing",
         )
 
-    def test_bundled_logging_preserves_parent_cache(self):
+    def test_bundled_logging_preserves_parent_cache(self) -> None:
         build = self.configure(
             "bundled-logging",
             'set(BUILD_TESTING ON CACHE BOOL "Host testing")\n'
             'set(LOGGING_ENABLE_TESTING ON CACHE BOOL "Host logging choice")\n'
             "set(LINALG_ENABLE_TESTING OFF)\n"
             f'add_subdirectory("{SOURCE.as_posix()}" linalg)\n'
-            "if(NOT BUILD_TESTING OR NOT LOGGING_ENABLE_TESTING OR TARGET LoggingCxxTests)\n"
-            'message(FATAL_ERROR "Dependency configuration changed host choices")\nendif()\n'
+            "if(NOT BUILD_TESTING OR NOT LOGGING_ENABLE_TESTING OR TARGET "
+            "LoggingCxxTests)\n"
+            'message(FATAL_ERROR "Dependency configuration changed host '
+            'choices")\nendif()\n'
             'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/consumer.cpp" '
             '"#include \\"include/matrix_operation/trace.h\\"\\n'
             "int main() { double a[] = {1, 2, 3, 4}; "
-            'return linalg::trace<double, linalg::linalg_backend::NATIVE>::apply(a, 2, 2) == 5 ? 0 : 1; }")\n'
+            "return linalg::trace<double, linalg::linalg_backend::NATIVE>::apply(a, 2,"
+            ' 2) == 5 ? 0 : 1; }")\n'
             'add_executable(consumer "${CMAKE_CURRENT_BINARY_DIR}/consumer.cpp")\n'
             "target_link_libraries(consumer PRIVATE LinearAlgebra::LinearAlgebra)\n"
             'file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/consumer-path.txt" '
@@ -238,7 +256,7 @@ class ConfigurationChecks(unittest.TestCase):
         )
         subprocess.run([(build / "consumer-path.txt").read_text()], check=True)
 
-    def test_hip_stream_helpers_with_opaque_handles(self):
+    def test_hip_stream_helpers_with_opaque_handles(self) -> None:
         # ROCm uses void* for BOTH handles. Keep this compile/routing check
         # available on CPU-only hosts, where no HIP SDK is installed.
         sdk = self.work / "hip-stubs"
@@ -251,7 +269,8 @@ class ConfigurationChecks(unittest.TestCase):
             "hipblas/hipblas.h": (
                 "#pragma once\n#include <hip/hip_runtime_api.h>\n"
                 "using hipblasHandle_t = void*;\nusing hipblasPointerMode_t = int;\n"
-                "constexpr int HIPBLAS_STATUS_SUCCESS = 0, HIPBLAS_POINTER_MODE_DEVICE = 1;\n"
+                "constexpr int HIPBLAS_STATUS_SUCCESS = 0, "
+                "HIPBLAS_POINTER_MODE_DEVICE = 1;\n"
                 "int hipblasCreate(hipblasHandle_t*);\n"
                 "int hipblasSetStream(hipblasHandle_t, hipStream_t);\n"
                 "int hipblasGetPointerMode(hipblasHandle_t, hipblasPointerMode_t*);\n"
@@ -271,27 +290,28 @@ class ConfigurationChecks(unittest.TestCase):
         source = self.work / "hip-stream-probe.cpp"
         source.write_text(
             '#include "include/common/hip_handle.h"\n'
-            'int blas_calls = 0, solver_calls = 0;\n'
-            'int hipblasSetStream(void* h, void* s) {\n'
-            '  if (h != s) return 1; ++blas_calls; return 0; }\n'
-            'int hipsolverDnSetStream(void* h, void* s) {\n'
-            '  if (h != s) return 1; ++solver_calls; return 0; }\n'
-            'int main() {\n'
-            '  int token = 0;\n'
-            '  linalg::detail::set_hipblas_stream(&token, &token);\n'
-            '  linalg::detail::set_hipsolver_stream(&token, &token);\n'
-            '  return blas_calls == 1 && solver_calls == 1 ? 0 : 1;\n'
-            '}\n'
+            "int blas_calls = 0, solver_calls = 0;\n"
+            "int hipblasSetStream(void* h, void* s) {\n"
+            "  if (h != s) return 1; ++blas_calls; return 0; }\n"
+            "int hipsolverDnSetStream(void* h, void* s) {\n"
+            "  if (h != s) return 1; ++solver_calls; return 0; }\n"
+            "int main() {\n"
+            "  int token = 0;\n"
+            "  linalg::detail::set_hipblas_stream(&token, &token);\n"
+            "  linalg::detail::set_hipsolver_stream(&token, &token);\n"
+            "  return blas_calls == 1 && solver_calls == 1 ? 0 : 1;\n"
+            "}\n"
         )
         build = self.configure(
             "hip-stream-helpers",
-            'set(LINALG_ENABLE_TESTING OFF)\n'
+            "set(LINALG_ENABLE_TESTING OFF)\n"
             f'add_subdirectory("{SOURCE.as_posix()}" linalg)\n'
             f'add_executable(probe "{source.as_posix()}")\n'
-            'target_link_libraries(probe PRIVATE Logging::Logging)\n'
-            'target_compile_features(probe PRIVATE cxx_std_20)\n'
-            'target_compile_definitions(probe PRIVATE LINALG_HAS_ROCBLAS=1)\n'
-            f'target_include_directories(probe PRIVATE "{sdk.as_posix()}" "{SOURCE.as_posix()}")\n'
+            "target_link_libraries(probe PRIVATE Logging::Logging)\n"
+            "target_compile_features(probe PRIVATE cxx_std_20)\n"
+            "target_compile_definitions(probe PRIVATE LINALG_HAS_ROCBLAS=1)\n"
+            f'target_include_directories(probe PRIVATE "{sdk.as_posix()}" '
+            f'"{SOURCE.as_posix()}")\n'
             'file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/probe-path.txt" '
             'CONTENT "$<TARGET_FILE:probe>")\n',
         )
@@ -302,7 +322,7 @@ class ConfigurationChecks(unittest.TestCase):
         subprocess.run([(build / "probe-path.txt").read_text()], check=True)
 
     @unittest.skipUnless(os.name == "posix", "Generate an ELF link command")
-    def test_mkl_transitive_link_options(self):
+    def test_mkl_transitive_link_options(self) -> None:
         # MKL::MKL is an interface target. LINK_LIBRARY features applied to it
         # are ignored, leaving its implementation libraries subject to as-needed.
         prefix = self.work / "mkl-package"
@@ -314,7 +334,8 @@ class ConfigurationChecks(unittest.TestCase):
             location.touch()
             config += (
                 f"add_library(MKL::{library} SHARED IMPORTED)\n"
-                f'set_property(TARGET MKL::{library} PROPERTY IMPORTED_LOCATION "{location.as_posix()}")\n'
+                f"set_property(TARGET MKL::{library} PROPERTY IMPORTED_LOCATION "
+                f'"{location.as_posix()}")\n'
             )
         config += (
             "target_link_libraries(MKL::MKL INTERFACE "
@@ -327,9 +348,12 @@ class ConfigurationChecks(unittest.TestCase):
                 build = self.configure(
                     f"mkl-link-{shared}",
                     self.host(
-                        after='file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" "int main() { return 0; }")\n'
-                        'add_executable(consumer "${CMAKE_CURRENT_BINARY_DIR}/main.cpp")\n'
-                        "target_link_libraries(consumer PRIVATE LinearAlgebra::LinearAlgebra)\n"
+                        after='file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" '
+                        '"int main() { return 0; }")\n'
+                        'add_executable(consumer "${CMAKE_CURRENT_BINARY_DIR}/'
+                        'main.cpp")\n'
+                        "target_link_libraries(consumer PRIVATE "
+                        "LinearAlgebra::LinearAlgebra)\n"
                     ),
                     [
                         "-DCMAKE_SYSTEM_NAME=Linux",
@@ -359,9 +383,11 @@ class ConfigurationChecks(unittest.TestCase):
                         "LinearAlgebraTargets.cmake"
                     )
                 ).read_text()
-                self.assertIn('INTERFACE_LINK_OPTIONS "LINKER:--no-as-needed"', exported)
+                self.assertIn(
+                    'INTERFACE_LINK_OPTIONS "LINKER:--no-as-needed"', exported
+                )
 
-    def test_installed_hip_dependencies(self):
+    def test_installed_hip_dependencies(self) -> None:
         prefix = self.work / "hip-packages"
         for package, targets in {
             "Logging": ["Logging::Logging"],
@@ -377,23 +403,26 @@ class ConfigurationChecks(unittest.TestCase):
             )
         self.configure(
             "installed-hip",
-            'set(LINALG_ENABLE_ROCBLAS ON)\n'
-            'include(CMakePackageConfigHelpers)\n'
-            'configure_package_config_file('
+            "set(LINALG_ENABLE_ROCBLAS ON)\n"
+            "include(CMakePackageConfigHelpers)\n"
+            "configure_package_config_file("
             '"${LINALG_SOURCE_DIR}/Cmake/LinearAlgebraConfig.cmake.in" '
-            '"${CMAKE_CURRENT_BINARY_DIR}/LinearAlgebraConfig.cmake" INSTALL_DESTINATION .)\n'
+            '"${CMAKE_CURRENT_BINARY_DIR}/LinearAlgebraConfig.cmake" '
+            "INSTALL_DESTINATION .)\n"
             'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/LinearAlgebraTargets.cmake" '
             '"add_library(LinearAlgebra::LinearAlgebra INTERFACE IMPORTED)\\n" '
-            '"set_property(TARGET LinearAlgebra::LinearAlgebra PROPERTY INTERFACE_LINK_LIBRARIES '
+            '"set_property(TARGET LinearAlgebra::LinearAlgebra PROPERTY '
+            "INTERFACE_LINK_LIBRARIES "
             'hip::host roc::hipblas roc::hipsolver)\\n")\n'
             'include("${CMAKE_CURRENT_BINARY_DIR}/LinearAlgebraConfig.cmake")\n'
-            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" "int main() { return 0; }")\n'
+            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" "int main() { return 0;'
+            ' }")\n'
             'add_executable(probe "${CMAKE_CURRENT_BINARY_DIR}/main.cpp")\n'
-            'target_link_libraries(probe PRIVATE LinearAlgebra::LinearAlgebra)\n',
+            "target_link_libraries(probe PRIVATE LinearAlgebra::LinearAlgebra)\n",
             options=[f"-DCMAKE_PREFIX_PATH={prefix.as_posix()}"],
         )
 
-    def test_owned_modules_cannot_be_shadowed(self):
+    def test_owned_modules_cannot_be_shadowed(self) -> None:
         shadow = self.work / "shadow"
         shadow.mkdir()
         for module in (SOURCE / "Cmake").glob("*.cmake"):
@@ -407,7 +436,7 @@ class ConfigurationChecks(unittest.TestCase):
             ),
         )
 
-    def test_required_validation_repeats_after_failure(self):
+    def test_required_validation_repeats_after_failure(self) -> None:
         body = 'include("${LINALG_SOURCE_DIR}/Cmake/checks.cmake")\n'
         for _ in range(2):
             self.configure(
@@ -417,8 +446,8 @@ class ConfigurationChecks(unittest.TestCase):
                 error="REQUIRED",
             )
 
-    def test_bundled_dependencies_follow_effective_lto(self):
-        def probe(name, sanitizer, linker):
+    def test_bundled_dependencies_follow_effective_lto(self) -> None:
+        def probe(name: str, sanitizer: str, linker: str) -> list[str]:
             build = self.configure(
                 name,
                 "set(LINALG_LTO_MODE full)\n"
@@ -445,8 +474,10 @@ class ConfigurationChecks(unittest.TestCase):
         scalars_lto = "off" if forwarded[3] == "MSVC" else "full"
         self.assertEqual(forwarded[:3], ["full", scalars_lto, "mold"])
 
-    @unittest.skipUnless(sys.platform.startswith("linux"), "the lld driver bug shows up on Linux")
-    def test_clang_lld_selection_uses_the_frontend_name(self):
+    @unittest.skipUnless(
+        sys.platform.startswith("linux"), "the lld driver bug shows up on Linux"
+    )
+    def test_clang_lld_selection_uses_the_frontend_name(self) -> None:
         clang = shutil.which("clang++")
         if clang is None or (
             shutil.which("ld.lld") is None and shutil.which("lld") is None
@@ -454,7 +485,8 @@ class ConfigurationChecks(unittest.TestCase):
             self.skipTest("clang++ and lld are not both installed")
         build = self.configure(
             "clang-lld",
-            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int probe() { return 1; }")\n'
+            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int probe() { return '
+            '1; }")\n'
             'add_library(probe STATIC "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp")\n'
             "set(LINALG_LTO_MODE off)\n"
             'include("${LINALG_SOURCE_DIR}/Cmake/lto.cmake")\n'
@@ -468,7 +500,7 @@ class ConfigurationChecks(unittest.TestCase):
         self.assertIn("-fuse-ld=lld", options)
         self.assertNotIn("/lld", options)
 
-    def test_invalid_isa_and_lto_fail_at_configure(self):
+    def test_invalid_isa_and_lto_fail_at_configure(self) -> None:
         for option, error in [
             ("-DLINALG_CPU_BACKEND=typo", "LINALG_CPU_BACKEND must be one of"),
             ("-DLINALG_LTO_MODE=typo", "Invalid LINALG_LTO_MODE"),
@@ -479,10 +511,12 @@ class ConfigurationChecks(unittest.TestCase):
                     error.replace(" ", "-"), self.host(), [option], error=error
                 )
 
-    def test_missing_cache_is_rejected(self):
+    def test_missing_cache_is_rejected(self) -> None:
         body = (
-            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int answer() { return 42; }")\n'
-            'add_library(probe ${PROBE_LIBRARY_TYPE} "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp")\n'
+            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp" "int answer() { '
+            'return 42; }")\n'
+            'add_library(probe ${PROBE_LIBRARY_TYPE} "${CMAKE_CURRENT_BINARY_DIR}/'
+            'probe.cpp")\n'
             "set_target_properties(probe PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)\n"
             'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" '
             '"int answer(); int main() { return answer() != 42; }")\n'
@@ -508,7 +542,8 @@ class ConfigurationChecks(unittest.TestCase):
         )
 
     @unittest.skipUnless(os.name == "posix", "Icecream uses POSIX compiler wrappers")
-    def test_icecream_and_compiler_caches_compose(self):
+    def test_icecream_and_compiler_caches_compose(self) -> None:
+        """Verify compiler caches wrap the Icecream launcher."""
         for backend in ("sccache", "ccache"):
             with self.subTest(backend=backend):
                 tools = self.work / f"{backend} tools' directory"
@@ -520,12 +555,13 @@ class ConfigurationChecks(unittest.TestCase):
                     "#!/usr/bin/env python3\n"
                     "import json, os, subprocess, sys\n"
                     f"with open({str(log)!r}, 'a') as log:\n"
-                    "    log.write(json.dumps([os.path.basename(sys.argv[0]), *sys.argv[1:]]) + '\\n')\n"
+                    "    log.write(json.dumps([os.path.basename(sys.argv[0]), "
+                    "*sys.argv[1:]]) + '\\n')\n"
                 )
                 for executable in (cache, icecc):
                     executable.write_text(
-                        script
-                        + "sys.exit(subprocess.run(sys.argv[1:], check=False).returncode)\n"
+                        script + "sys.exit(subprocess.run(sys.argv[1:], "
+                        "check=False).returncode)\n"
                     )
                 cache.chmod(0o755)
                 icecc.chmod(0o755)
@@ -533,17 +569,21 @@ class ConfigurationChecks(unittest.TestCase):
                     "enable_language(C)\n"
                     'include("${LINALG_SOURCE_DIR}/Cmake/cache.cmake")\n'
                     'include("${LINALG_SOURCE_DIR}/Cmake/helper_macros.cmake")\n'
-                    'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/answer.c" "int answer(void) { return 42; }")\n'
+                    'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/answer.c" "int '
+                    'answer(void) { return 42; }")\n'
                     'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" '
-                    '"extern \\"C\\" int answer(void); int main() { return answer() == 42 ? 0 : 1; }")\n'
-                    'add_executable(probe "${CMAKE_CURRENT_BINARY_DIR}/answer.c" "${CMAKE_CURRENT_BINARY_DIR}/main.cpp")\n'
+                    '"extern \\"C\\" int answer(void); int main() { return answer() '
+                    '== 42 ? 0 : 1; }")\n'
+                    'add_executable(probe "${CMAKE_CURRENT_BINARY_DIR}/answer.c" '
+                    '"${CMAKE_CURRENT_BINARY_DIR}/main.cpp")\n'
                     "set(ENABLE_CACHE ON)\nset(ENABLE_ICECC ON)\n"
                     f"set(CACHE_BACKEND {backend})\n"
                     f'set(LINALG_{backend.upper()}_PROGRAM "{cache.as_posix()}")\n'
                     f'set(LINALG_ICECC_EXECUTABLE "{icecc.as_posix()}")\n'
                     "linalg_target_apply_cache(probe ENABLE_CACHE CACHE_BACKEND)\n"
                     "linalg_target_optional_icecc(probe ENABLE_ICECC)\n"
-                    'file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/probe-path.txt" CONTENT "$<TARGET_FILE:probe>")\n'
+                    'file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/'
+                    'probe-path.txt" CONTENT "$<TARGET_FILE:probe>")\n'
                 )
                 build = self.configure(f"icecc-{backend}", body)
                 result = subprocess.run(
@@ -599,7 +639,7 @@ class ConfigurationChecks(unittest.TestCase):
         os.name == "nt" and os.environ.get("CXX", "").lower() in ("cl", "cl.exe"),
         "Native MSVC does not support the GCC/Clang sanitizer helper",
     )
-    def test_sanitizer_regenerates_assets_and_exports_runtime(self):
+    def test_sanitizer_regenerates_assets_and_exports_runtime(self) -> None:
         body = (
             'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/plain.cpp" '
             '"#include <string>\\n#include <vector>\\n'
@@ -612,7 +652,8 @@ class ConfigurationChecks(unittest.TestCase):
             "int plain(); int answer() { return plain() + "
             "static_cast<int>(std::string(8, 'x').size() + "
             'std::vector<int>(4, 1).size()); }")\n'
-            'add_library(probe ${PROBE_LIBRARY_TYPE} "${CMAKE_CURRENT_BINARY_DIR}/probe.cpp")\n'
+            'add_library(probe ${PROBE_LIBRARY_TYPE} "${CMAKE_CURRENT_BINARY_DIR}/'
+            'probe.cpp")\n'
             "set_target_properties(probe PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)\n"
             "target_link_libraries(probe PRIVATE plain)\n"
             'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cpp" '
@@ -628,7 +669,8 @@ class ConfigurationChecks(unittest.TestCase):
             "get_target_property(runtime probe INTERFACE_LINK_OPTIONS)\n"
             'if(NOT runtime MATCHES "fsanitize=address")\n'
             'message(FATAL_ERROR "Missing sanitizer runtime requirement")\nendif()\n'
-            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/compiler.txt" "${CMAKE_CXX_COMPILER_ID}")\n'
+            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/compiler.txt" '
+            '"${CMAKE_CXX_COMPILER_ID}")\n'
         )
         build = self.configure(
             "sanitizer-regeneration", body, ["-DPROBE_LIBRARY_TYPE=STATIC"]
@@ -658,7 +700,7 @@ class ConfigurationChecks(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_msvc_debug_information_does_not_require_a_shared_pdb(self):
+    def test_msvc_debug_information_does_not_require_a_shared_pdb(self) -> None:
         # Exercise MSVC flag selection even when this suite runs on another host.
         # Keep compiler overrides inside a function so CMake still generates with
         # the real compiler after recording the selected options.
@@ -668,7 +710,8 @@ class ConfigurationChecks(unittest.TestCase):
             "set(MSVC TRUE)\n"
             "set(CMAKE_CXX_COMPILER_ID MSVC)\n"
             "set(CMAKE_CXX_COMPILER_FRONTEND_VARIANT MSVC)\n"
-            "set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo MinSizeRel Custom)\n"
+            "set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo MinSizeRel "
+            "Custom)\n"
             "foreach(language C CXX)\n"
             "foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL CUSTOM)\n"
             'set(CMAKE_${language}_FLAGS_${config} "/Zi /DKEEP_${config}")\n'
@@ -688,7 +731,8 @@ class ConfigurationChecks(unittest.TestCase):
             'include("${LINALG_SOURCE_DIR}/Cmake/coverage.cmake")\n'
             "linalg_configure_coverage(probe)\n"
             "get_target_property(options probe COMPILE_OPTIONS)\n"
-            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/coverage-options.txt" "${options}")\n'
+            'file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/coverage-options.txt" '
+            '"${options}")\n'
             "endfunction()\n"
             "record_msvc_flags()\n",
         )
@@ -709,7 +753,7 @@ class ConfigurationChecks(unittest.TestCase):
         self.assertIn("/Z7", coverage)
         self.assertNotIn("/Zi", coverage)
 
-    def test_benchmark_fetchcontent_and_vendored_paths(self):
+    def test_benchmark_fetchcontent_and_vendored_paths(self) -> None:
         body = (
             'include("${LINALG_SOURCE_DIR}/Cmake/LinearAlgebraDependencies.cmake")\n'
             "linalg_setup_benchmark()\n"
@@ -721,11 +765,12 @@ class ConfigurationChecks(unittest.TestCase):
             [f"-DFETCHCONTENT_SOURCE_DIR_BENCHMARK={SOURCE / 'ThirdParty/benchmark'}"],
         )
 
-    def test_dependency_helper_guards_and_flag_filter(self):
+    def test_dependency_helper_guards_and_flag_filter(self) -> None:
         self.configure(
             "dependency-helper",
             'include("${LINALG_SOURCE_DIR}/Cmake/third_party_helpers.cmake")\n'
-            "linalg_add_third_party_library(skipped CONDITION OFF LIBRARY_TYPE HEADER_ONLY)\n"
+            "linalg_add_third_party_library(skipped CONDITION OFF LIBRARY_TYPE "
+            "HEADER_ONLY)\n"
             'if(TARGET skipped)\nmessage(FATAL_ERROR "Condition ignored")\nendif()\n'
             "linalg_add_third_party_library(headers LIBRARY_TYPE HEADER_ONLY "
             'INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" AUTO_ADD_TO_DEPENDENCIES OFF)\n'
@@ -736,7 +781,7 @@ class ConfigurationChecks(unittest.TestCase):
             'message(FATAL_ERROR "Flag filter removed non-warning flags")\nendif()\n',
         )
 
-    def test_valgrind_dashboard_and_recursive_timeouts(self):
+    def test_valgrind_dashboard_and_recursive_timeouts(self) -> None:
         child = self.work / "valgrind-child"
         child.mkdir()
         (child / "CMakeLists.txt").write_text(

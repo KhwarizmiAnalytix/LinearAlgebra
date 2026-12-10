@@ -12,13 +12,13 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "Scripts"
-SPEC = importlib.util.spec_from_file_location(
-    "setup_bazel", SCRIPTS / "setup_bazel.py"
-)
+SPEC = importlib.util.spec_from_file_location("setup_bazel", SCRIPTS / "setup_bazel.py")
+assert SPEC is not None and SPEC.loader is not None
 setup_bazel = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(setup_bazel)
 
@@ -29,7 +29,9 @@ def _stub(path: Path, body: str) -> None:
 
 
 class BazelLauncherTests(unittest.TestCase):
-    def setUp(self):
+    """Verify generated Bazel launchers and backend selections."""
+
+    def setUp(self) -> None:
         self.output = contextlib.redirect_stdout(io.StringIO())
         self.output.__enter__()
         self.addCleanup(self.output.__exit__, None, None, None)
@@ -44,16 +46,16 @@ class BazelLauncherTests(unittest.TestCase):
         repo.start()
         self.addCleanup(repo.stop)
 
-    def configuration(self):
+    def configuration(self) -> Any:
         return setup_bazel.LinearAlgebraBazelConfiguration([])
 
-    def which(self, programs):
-        def resolve(name):
+    def which(self, programs: dict[str, str]) -> Any:
+        def resolve(name: str) -> str | None:
             return programs.get(name)
 
         return patch.object(setup_bazel.shutil, "which", side_effect=resolve)
 
-    def test_blas_lapacke_token_matches_blas(self):
+    def test_blas_lapacke_token_matches_blas(self) -> None:
         for token in ("blas", "blas_lapacke"):
             with self.subTest(token=token):
                 tokens = setup_bazel.parse_args([f"config.build.{token}"])
@@ -61,7 +63,7 @@ class BazelLauncherTests(unittest.TestCase):
                 configuration = setup_bazel.LinearAlgebraBazelConfiguration(tokens)
                 self.assertTrue(configuration.enable_blas)
 
-    def test_only_supported_cxx_standards_are_accepted(self):
+    def test_only_supported_cxx_standards_are_accepted(self) -> None:
         for token, expected in (
             ("cxx20", "cxx20"),
             ("c++20", "cxx20"),
@@ -78,7 +80,7 @@ class BazelLauncherTests(unittest.TestCase):
                 )
             self.assertEqual(error.exception.code, 1)
 
-    def test_cache_and_icecc_use_one_compiler_wrapper(self):
+    def test_cache_and_icecc_use_one_compiler_wrapper(self) -> None:
         compiler_dir = self.root / "o'brien tools"
         compiler_dir.mkdir()
         compiler = compiler_dir / "clang"
@@ -148,7 +150,7 @@ class BazelLauncherTests(unittest.TestCase):
             [str(compiler), "-c", "hello.cpp"],
         )
 
-    def test_single_tool_invokes_the_real_compiler_directly(self):
+    def test_single_tool_invokes_the_real_compiler_directly(self) -> None:
         compiler = self.bin / "clang"
         cache = self.bin / "ccache"
         _stub(compiler, "#!/bin/sh\nexit 0\n")
