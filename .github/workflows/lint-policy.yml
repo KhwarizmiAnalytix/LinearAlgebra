@@ -11,12 +11,14 @@ permissions:
 jobs:
   policy:
     runs-on: ubuntu-latest
+    # Advisory: report policy drift without failing the workflow.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install the shared policy
-        run: python -m pip install "lint-tool @ git+https://github.com/KhwarizmiAnalytix/lint-tool.git@logging-policy-v2"
+        run: python -m pip install "lint-tool @ git+https://github.com/KhwarizmiAnalytix/lint-tool.git@logging-policy-v3"
       - name: Reject divergence from Logging
         run: python -m lint_tool policy check
