@@ -3,15 +3,20 @@
 
 """Supported, documented setup options. Arbitrary build-tool flags are rejected."""
 
-from typing import NotRequired, TypedDict
+from typing import TypedDict
 
 
-class SetupOption(TypedDict):
+class _SetupOptionRequired(TypedDict):
     name: str
     cache: str
     kind: str
-    aliases: NotRequired[list[str]]
-    choices: NotRequired[list[str]]
+
+
+# typing.NotRequired needs Python 3.11; Ubuntu 22.04 CI images ship 3.10, so
+# the optional keys live in a total=False subclass instead.
+class SetupOption(_SetupOptionRequired, total=False):
+    aliases: list[str]
+    choices: list[str]
 
 
 OPTIONS: list[SetupOption] = [
