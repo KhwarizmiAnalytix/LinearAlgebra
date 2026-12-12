@@ -1,8 +1,14 @@
 # LinearAlgebra
 
-[![CI](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/ci.yml/badge.svg)](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/KhwarizmiAnalytix/LinearAlgebra/branch/main/graph/badge.svg)](https://codecov.io/gh/KhwarizmiAnalytix/LinearAlgebra)
+[![CI](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/ci.yml)
+[![Toolchains](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/toolchains.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/toolchains.yml)
+[![Flag combinations](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/flag-combinations.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/flag-combinations.yml)
+[![Coverage](https://codecov.io/gh/KhwarizmiAnalytix/LinearAlgebra/branch/main/graph/badge.svg)](https://app.codecov.io/gh/KhwarizmiAnalytix/LinearAlgebra)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+[![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/KhwarizmiAnalytix/LinearAlgebra/actions/workflows/ci.yml)
 [![License: noncommercial or commercial](https://img.shields.io/badge/license-noncommercial%20%2F%20commercial-blue.svg)](LICENSE)
+
+[Quick start](#building) · [Documentation](docs) · [Examples](examples) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/KhwarizmiAnalytix/LinearAlgebra/issues)
 
 **Dense linear algebra**: Cholesky/LU/QR/SVD decompositions, linear solve,
 least-squares (over/under-determined), matrix
@@ -23,7 +29,7 @@ backend). See [`docs/gpu_backend_design.md`](docs/gpu_backend_design.md)
 for the GPU backend's design and current status.
 
 Standalone CMake package — any C++ project can consume it via
-`add_subdirectory`; [XSigma](https://github.com/KhwarizmiAnalytix/Hisab) is
+`add_subdirectory`; [XSigma](https://github.com/KhwarizmiAnalytix) is
 one consumer, not a required host.
 
 ## Layout
@@ -546,6 +552,12 @@ Bazel CI uses the same action style and the options listed by
 ```sh
 python Scripts/setup_bazel.py build.test --target //Testing/... --compiler default --test-output errors
 ```
+
+## Related projects
+
+- [Logging](https://github.com/KhwarizmiAnalytix/Logging): logging with selectable backends
+- [Scalars](https://github.com/KhwarizmiAnalytix/Scalars): half, bfloat16, complex and SIMD types
+- [Vectorization](https://github.com/KhwarizmiAnalytix/Vectorization): vectorized expressions on CPU and GPU
 
 ## License
 
